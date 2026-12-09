@@ -16,7 +16,7 @@ an upstream-signed bundle.
 
 | Package | Version | Upstream | Platforms |
 | ------- | ------- | -------- | --------- |
-| `rybbit` | `2.9.3` | [rybbit-io/rybbit](https://github.com/rybbit-io/rybbit) | linux |
+| `rybbit` | `2.10.0` | [rybbit-io/rybbit](https://github.com/rybbit-io/rybbit) | linux |
 | `telegram-macos` | `13.5.0` | [macos.telegram.org](https://macos.telegram.org/) | darwin |
 
 `packages.<system>` lists only what can build on that system (`meta.platforms`
@@ -42,9 +42,9 @@ nixpkgs.overlays = [ inputs.estpkgs.overlays.default ];
 The overlay is a pure `final: prev:` -- no pinned nixpkgs, no extra arguments.
 
 Following your own nixpkgs also makes *your* tree the one that has to agree with
-the two `npmDepsHash` constants in the recipes. If a build stops on a hash
-mismatch, that is what happened: re-pin estpkgs (or refresh its hash) rather than
-assuming the package is broken.
+the `pnpmDeps` hash in the recipe. If a build stops on a hash mismatch, that is
+what happened: re-pin estpkgs (or refresh its hash) rather than assuming the
+package is broken.
 
 ## Layout and conventions
 
@@ -67,10 +67,11 @@ fixpoint; nothing here collides today, but check before adding one.
 
 ## Why the flake pins nixos-26.11
 
-`npmDepsHash` is a constant in the recipe, so the tree that computes it has to be
-the tree that consumes it: a hash verified only on unstable fails at deploy time,
-on 26.11, with nothing having changed here. Pinning `nixos-26.11` keeps the flake
-aligned with the fleet and machines that consume it.
+`pnpmDeps` (`fetcherVersion = 5`) is a constant in the recipe, so the tree that
+computes it has to be the tree that consumes it: a hash verified only on
+unstable can fail at deploy time, on 26.11, with nothing having changed here.
+Pinning `nixos-26.11` keeps the flake aligned with the fleet and machines that
+consume it.
 
 ## rybbit
 
@@ -79,8 +80,8 @@ that unlocks the parts of the UI upstream reserves for its cloud product.
 
 | Property | Value |
 | -------- | ----- |
-| Pinned upstream | `v2.9.3` (`908041772bc6cad14916d182e5bd0c8f0b9cbb32`) |
-| Patch | `pkgs/ry/rybbit/decloud.patch`, 3 files, +8/-5, applied with `-p2` from `source/client` |
+| Pinned upstream | `v2.10.0` |
+| Patch | `pkgs/ry/rybbit/decloud.patch`, 3 files, +8/-5, applied with `-p1` from the repository root |
 | Unlocked | sidebar **Pages** and **Performance**, plus the **Web Vitals** toggle that feeds the performance page |
 | Still locked | Bots, Google Search Console, Query/SQL, custom dashboards, and every billing path -- those stay behind `IS_CLOUD` |
 | Binaries | `rybbit-server`, `rybbit-server-cluster`, `rybbit-client`, `rybbit-migrate` |
