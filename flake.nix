@@ -6,9 +6,8 @@
   # nix.settings, since an input's nixConfig is only honoured with
   # accept-flake-config.
 
-  # Pinned to the branch the consumers actually run, not to unstable; the
-  # reason is in README.md ("Why the flake pins nixos-26.11") so it lives in one
-  # place and gets updated with the pin.
+  # Pinned to the branch consumers run, not unstable, so dependency hashes
+  # (pnpmDeps) match consumers (see README.md).
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =

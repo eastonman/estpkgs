@@ -3,3 +3,8 @@
 /.ref/
 /.direnv/
 *.log
+
+# Local working material (plans, specs, agent worktrees): never tracked.
+docs/superpowers/
+.claude/
+.worktrees/
