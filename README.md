@@ -79,7 +79,7 @@ nix build github:eastonman/estpkgs#telegram-macos  # macOS
 | --- | --- |
 | **Layout** | `pkgs/<two letters>/<name>/package.nix` or `pkgs/<two letters>/<name>.nix` (auto-discovered, matching nixpkgs' `pkgs/by-name`). Format with `nix fmt`. |
 | **CI** | [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) checks formatting, `statix`/`deadnix`, audits the workflow files themselves with [`zizmor`](https://docs.zizmor.sh/), evaluates the flake across all systems, and builds every package on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (skipping builds on doc-only changes). Third-party actions are hash-pinned, and the Nix store is restored from the GitHub Actions cache. |
-| **Automated updates** | [`.github/workflows/bumpkin.yaml`](.github/workflows/bumpkin.yaml) runs [74k1/bumpkin](https://github.com/74k1/bumpkin) daily on Linux and macOS with full builds before opening update PRs. |
+| **Automated updates** | [`.github/workflows/bumpkin.yaml`](.github/workflows/bumpkin.yaml) runs [74k1/bumpkin](https://github.com/74k1/bumpkin) daily on Linux and macOS with full builds before opening update PRs. [Dependabot](.github/dependabot.yml) keeps the hash-pinned actions in the workflows current, one grouped PR per week after a seven-day cooldown. |
 
 ## License & Attribution
 

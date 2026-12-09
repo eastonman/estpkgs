@@ -1,0 +1,19 @@
+# Keeps the hash-pinned actions in .github/workflows current: without this,
+# zizmor's hash-pin requirement would freeze them at whatever commit they were
+# pinned to (zizmor's own ref-version-mismatch audit reads these comments).
+# bumpkin covers package versions; this file covers the workflows themselves.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A week of quiet before proposing a new tag: freshly published releases
+    # are where regressions and opportunistic compromises surface first.
+    cooldown:
+      default-days: 7
+    # One PR for all three actions instead of three parallel ones; the pins
+    # move together and there is only one CI run to look at.
+    groups:
+      actions:
+        patterns: ["*"]
