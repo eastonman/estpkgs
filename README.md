@@ -1,19 +1,47 @@
-# estpkgs
+<div align="center">
+  <br />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg" />
+    <img alt="estpkgs" src="assets/logo-light.svg" width="330" />
+  </picture>
 
-A packages-only Nix flake for software not carried in [nixpkgs](https://github.com/NixOS/nixpkgs).
-No NixOS or Home Manager modules are exported; host configuration stays with the consumer.
+  <p>
+    <strong>Packages-only Nix flake</strong> for software not carried in <a href="https://github.com/NixOS/nixpkgs">nixpkgs</a>.<br />
+    <sub>No NixOS or Home Manager modules — host configuration stays with the consumer.</sub>
+  </p>
+
+  <p>
+    <a href="https://github.com/eastonman/estpkgs/actions/workflows/ci.yaml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/eastonman/estpkgs/ci.yaml?branch=main&style=flat-square&label=CI&labelColor=1e293b" /></a>
+    <a href="https://github.com/eastonman/estpkgs/actions/workflows/bumpkin.yaml"><img alt="bumpkin" src="https://img.shields.io/github/actions/workflow/status/eastonman/estpkgs/bumpkin.yaml?branch=main&style=flat-square&label=bumpkin&labelColor=1e293b" /></a>
+    <a href="flake.nix"><img alt="nixpkgs 26.11" src="https://img.shields.io/badge/nixpkgs-26.11-5277C3?style=flat-square&logo=nixos&logoColor=white&labelColor=1e293b" /></a>
+    <img alt="Platforms" src="https://img.shields.io/badge/platforms-x86__64--linux%20%7C%20aarch64--linux%20%7C%20aarch64--darwin-4A70BF?style=flat-square&labelColor=1e293b" />
+    <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7EBAE4?style=flat-square&labelColor=1e293b" /></a>
+  </p>
+
+  <p>
+    <a href="#packages">Packages</a> &nbsp;&middot;&nbsp;
+    <a href="#usage">Usage</a> &nbsp;&middot;&nbsp;
+    <a href="#repository">Repository</a> &nbsp;&middot;&nbsp;
+    <a href="#license--attribution">License</a>
+  </p>
+</div>
+
+---
 
 ## Packages
 
 | Package | Version | Platforms | Description |
 | --- | --- | --- | --- |
-| [`rybbit`](pkgs/ry/rybbit/README.md) | `2.10.0` | `x86_64-linux`, `aarch64-linux` | Self-hosted web analytics built from source with a minimal UI unlock patch. |
-| [`sljit`](pkgs/sl/sljit.nix) | `0-unstable-2026-11-07` | `x86_64-linux`, `aarch64-linux`, `aarch64-darwin` | Platform-independent low-level Stack-Less JIT compiler static library (`libsljit.a`). |
+| [`rybbit`](pkgs/ry/rybbit/README.md) | `2.10.0` | `x86_64-linux` `aarch64-linux` | Self-hosted web analytics built from source with a minimal UI unlock patch. |
+| [`sljit`](pkgs/sl/sljit.nix) | `0-unstable-2026-11-07` | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | Platform-independent low-level Stack-Less JIT compiler static library (`libsljit.a`). |
 | [`telegram-macos`](pkgs/te/telegram-macos.nix) | `13.5.0` | `aarch64-darwin` | Native Swift Telegram client (`Telegram Swift.app`), preserving upstream's code signature. |
 
-`packages.<system>` filters by `meta.platforms`. `overlays.default` is unfiltered (`final: prev:`).
+> `packages.<system>` filters by `meta.platforms`; `overlays.default` is unfiltered (`final: prev:`).
 
 ## Usage
+
+### Flake input
 
 ```nix
 {
@@ -24,6 +52,8 @@ No NixOS or Home Manager modules are exported; host configuration stays with the
 }
 ```
 
+### Overlay or direct package
+
 ```nix
 # Overlay
 nixpkgs.overlays = [ inputs.estpkgs.overlays.default ];
@@ -32,20 +62,26 @@ nixpkgs.overlays = [ inputs.estpkgs.overlays.default ];
 inputs.estpkgs.packages.${pkgs.stdenv.hostPlatform.system}.rybbit
 ```
 
+### Build directly
+
 ```sh
 nix build github:eastonman/estpkgs#rybbit          # Linux
+nix build github:eastonman/estpkgs#sljit           # Linux / macOS
 nix build github:eastonman/estpkgs#telegram-macos  # macOS
 ```
 
+> [!NOTE]
 > **Pin & caching:** This flake pins `nixos-26.11` and has no binary cache yet. If you follow a different `nixpkgs` branch and hit a dependency hash mismatch, re-pin `estpkgs` or refresh the hash.
 
 ## Repository
 
-- **Layout:** `pkgs/<two letters>/<name>/package.nix` or `pkgs/<two letters>/<name>.nix` (auto-discovered, matching nixpkgs' `pkgs/by-name`). Format with `nix fmt`.
-- **CI:** [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) checks formatting, `statix`/`deadnix`, flake evaluation across all systems, and full package builds on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (skipping builds on doc-only changes).
-- **Automated updates:** [`.github/workflows/bumpkin.yaml`](.github/workflows/bumpkin.yaml) runs [74k1/bumpkin](https://github.com/74k1/bumpkin) daily on Linux and macOS with full builds before opening update PRs.
+| Area | Details |
+| --- | --- |
+| **Layout** | `pkgs/<two letters>/<name>/package.nix` or `pkgs/<two letters>/<name>.nix` (auto-discovered, matching nixpkgs' `pkgs/by-name`). Format with `nix fmt`. |
+| **CI** | [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) checks formatting, `statix`/`deadnix`, flake evaluation across all systems, and full package builds on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (skipping builds on doc-only changes). |
+| **Automated updates** | [`.github/workflows/bumpkin.yaml`](.github/workflows/bumpkin.yaml) runs [74k1/bumpkin](https://github.com/74k1/bumpkin) daily on Linux and macOS with full builds before opening update PRs. |
 
-## License & attribution
+## License & Attribution
 
 Packaging and flake files are MIT ([`LICENSE`](LICENSE)). Patches against copyleft software carry the upstream project's license; see [`NOTICE`](NOTICE) and per-package `NOTICE` files for third-party terms.
 
