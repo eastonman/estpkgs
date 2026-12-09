@@ -28,7 +28,7 @@
 
 let
   version = "13.5.0";
-  build = "283714";
+  build = "283726";
 
   updateScript = writeShellApplication {
     name = "update-telegram-macos";
@@ -113,7 +113,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://osx.telegram.org/updates/Telegram-${version}.${build}.app.zip";
-    hash = "sha256-q6Bp0tcEGo+b5tPqyhu2dgh00Jw28JAQg+/N6ET7GUM=";
+    hash = "sha256-ItPx9q96BIQYKdTcbuOwVzHSDX1tK7QSyeWMS6ZQ51o=";
   };
 
   # The archive holds a single "Telegram.app" tree; only the install name
