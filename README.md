@@ -6,15 +6,18 @@ does not carry. Not a fork, not a collection of other people's patches.
 Packages only, deliberately: no NixOS or Home Manager modules are exported here.
 Anything that encodes host state stays with the configuration that owns it.
 
-Current contents are linux-only (`rybbit`): building it takes ~7 minutes cold
-and produces a 2.7 GiB closure, most of it Chromium, so a Darwin machine needs a
-Linux builder before `nix build` is interesting.
+Two packages, one per platform. `rybbit` is linux-only: building it takes ~7
+minutes cold and produces a 2.7 GiB closure, most of it Chromium, so a Darwin
+machine needs a Linux builder before `nix build` is interesting.
+`telegram-macos` is Darwin-only and builds in seconds, because it only unpacks
+an upstream-signed bundle.
 
 ## Packages
 
 | Package | Version | Upstream | Platforms |
 | ------- | ------- | -------- | --------- |
 | `rybbit` | `2.9.3` | [rybbit-io/rybbit](https://github.com/rybbit-io/rybbit) | linux |
+| `telegram-macos` | `13.5.0` | [macos.telegram.org](https://macos.telegram.org/) | darwin |
 
 `packages.<system>` lists only what can build on that system (`meta.platforms`
 filter); `overlays.default` is unfiltered, because a consumer's own nixpkgs is
@@ -92,6 +95,24 @@ state ends in `&& IS_CLOUD`, and the server registers page, performance,
 tracking-config and ingestion routes without a cloud guard. It does not backfill:
 turning Web Vitals on only affects new events.
 
+## telegram-macos
+
+`pkgs/te/telegram-macos.nix` packages the native Swift client, not the Qt-based
+`telegram-desktop` nixpkgs carries. Upstream publishes no source, only a signed
+`.app` bundle, so the recipe unpacks it and does nothing else: `dontFixup` and a
+plain copy keep the vendor code signature valid, since stripping a nested binary
+would make Gatekeeper reject the app.
+
+The bundle installs as `Applications/Telegram Swift.app`. Home Manager keys its
+`~/Applications/Home Manager Apps` links by basename, so an app called
+`Telegram.app` would collide with a `telegram-desktop` install; the name is also
+what the community calls this client.
+
+Bumping is manual: the newest `<item>` in
+<https://osx.telegram.org/updates/versions.xml> gives `sparkle:shortVersionString`
+(version), `sparkle:version` (build) and, as the `url` attribute beside them, the
+file to prefetch. There is no attribute path for `nix-update` to follow.
+
 ## Verified
 
 | Property | Value |
@@ -107,6 +128,12 @@ turning Web Vitals on only affects new events.
 A second build with `backendUrl = "https://analytics.example.com"` also succeeds;
 that run is what showed the SSR `ERR_INVALID_URL` below disappearing once the URL
 is absolute.
+
+`telegram-macos` was verified differently, on 2026-12-09: `nix build
+.#packages.aarch64-darwin.telegram-macos` on this Mac (6 s, 492 MiB closure),
+`CFBundleShortVersionString`/`CFBundleVersion` read back as `13.5.0`/`283714`
+from the installed bundle, and `codesign --verify --deep --strict` passes --
+the signature is the one thing the recipe could plausibly break.
 
 `aarch64-linux` is in `systems`, so `checks.aarch64-linux` exists, but nothing
 has built it. Nothing at all is verified on a running instance: the two tabs, the
