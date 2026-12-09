@@ -43,6 +43,7 @@ nix build github:eastonman/estpkgs#telegram-macos  # macOS
 ## Repository
 
 - **Layout:** `pkgs/<two letters>/<name>/package.nix` or `pkgs/<two letters>/<name>.nix` (auto-discovered, matching nixpkgs' `pkgs/by-name`). Format with `nix fmt`.
+- **CI:** [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) checks formatting, `statix`/`deadnix`, flake evaluation across all systems, and full package builds on `x86_64-linux` and `aarch64-darwin` (skipping builds on doc-only changes).
 - **Automated updates:** [`.github/workflows/bumpkin.yaml`](.github/workflows/bumpkin.yaml) runs [74k1/bumpkin](https://github.com/74k1/bumpkin) daily on Linux and macOS with full builds before opening update PRs.
 
 ## License & attribution
