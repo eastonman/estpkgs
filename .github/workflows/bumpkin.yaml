@@ -45,12 +45,12 @@ jobs:
           echo "Sleeping ${delay}s before starting scheduled run"
           sleep "$delay"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
@@ -84,5 +84,20 @@ jobs:
             TARGET=(--maintainer eastonman)
           fi
 
+          # bumpkin exits 0 in --maintainer batch mode even when individual
+          # packages fail to update; fail the job if any package errored out
+          # without opening a PR.
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          set +e
           nix run "$BUMPKIN_REF" -- update -v \
-            "${TARGET[@]}" --root . --commit --push --pr
+            "${TARGET[@]}" --root . --commit --push --pr 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+          if grep -Eq 'INFO failed: [1-9]' "$log"; then
+            echo "::error::One or more packages failed to update; see log above."
+            exit 1
+          fi

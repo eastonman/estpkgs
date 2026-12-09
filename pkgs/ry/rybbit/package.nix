@@ -23,6 +23,7 @@
   stdenv,
   stdenvNoCC,
   fetchFromGitHub,
+  fetchNpmDeps,
   buildNpmPackage,
   makeWrapper,
   chromium,
@@ -96,7 +97,15 @@ let
 
     sourceRoot = "source/client";
 
-    npmDepsHash = "sha256-NySYpAOjGIIuyn4FBxbsup67kMLsEB65mquedJz5bYA=";
+    # Decoupled from buildNpmPackage's patches/postPatch: decloud.patch and the
+    # font substitutions only touch UI source, never package-lock.json, so an
+    # upstream patch conflict does not block nix-update from refreshing this hash.
+    npmDeps = fetchNpmDeps {
+      name = "rybbit-client-${version}-npm-deps";
+      inherit src;
+      sourceRoot = "source/client";
+      hash = "sha256-NySYpAOjGIIuyn4FBxbsup67kMLsEB65mquedJz5bYA=";
+    };
     npmFlags = [ "--legacy-peer-deps" ];
 
     # Pages + Performance tabs (and the Web Vitals toggle that feeds the latter)
