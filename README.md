@@ -65,13 +65,12 @@ nixpkgs tree can supply. And because the overlay is unfiltered, a package named
 after an attribute nixpkgs already has would shadow it in the consumer's
 fixpoint; nothing here collides today, but check before adding one.
 
-## Why the flake pins nixos-26.05
+## Why the flake pins nixos-26.11
 
 `npmDepsHash` is a constant in the recipe, so the tree that computes it has to be
 the tree that consumes it: a hash verified only on unstable fails at deploy time,
-on 26.05, with nothing having changed here. The hashes below were computed
-against a different nixpkgs (74k1/tixpkgs, unstable) and still match 26.05 --
-`npmDepsFetcherVersion` is 1 on both branches. That is luck, not a guarantee.
+on 26.11, with nothing having changed here. Pinning `nixos-26.11` keeps the flake
+aligned with the fleet and machines that consume it.
 
 ## rybbit
 
@@ -108,10 +107,11 @@ The bundle installs as `Applications/Telegram Swift.app`. Home Manager keys its
 `Telegram.app` would collide with a `telegram-desktop` install; the name is also
 what the community calls this client.
 
-Bumping is manual: the newest `<item>` in
-<https://osx.telegram.org/updates/versions.xml> gives `sparkle:shortVersionString`
-(version), `sparkle:version` (build) and, as the `url` attribute beside them, the
-file to prefetch. There is no attribute path for `nix-update` to follow.
+Bumping is driven by `passthru.updateScript`: it reads the newest non-forbidden
+`<item>` in <https://osx.telegram.org/updates/versions.xml>
+(`sparkle:shortVersionString` for `version`, `sparkle:version` for `build`, and
+`url` to prefetch with `nix store prefetch-file`) and rewrites `version`,
+`build`, and `hash` in place.
 
 ## Verified
 
@@ -184,19 +184,26 @@ Acceptance on the instance: the sidebar shows Pages and Performance,
   self-hosted install (`canExportPdf` is false only for a paid-cloud
   free/AppSumo plan), so removing Chromium would ship a button that 500s.
 
+## Automated updates
+
+`.github/workflows/bumpkin.yaml` runs a pinned [74k1/bumpkin](https://github.com/74k1/bumpkin)
+daily around 04:00 UTC+8 (`17 20 * * *` UTC plus up to 15 minutes of jitter) and
+on manual `workflow_dispatch`. A matrix runs on both `ubuntu-latest`
+(`x86_64-linux`) and `macos-latest` (`aarch64-darwin`), performing a full
+`nix build` for every bumped package before opening a pull request. Because
+`packages.<system>` filters by `meta.platforms`, the Linux job covers `rybbit`
+and the macOS job covers `telegram-macos`.
+
 ## Not here yet
 
 - **Binary cache.** No substituter is configured. When one exists, its
   substituter and public key go into this flake's `nixConfig` *and* into the
   consumers' `nix.settings`: an input's `nixConfig` is honoured only with
   `accept-flake-config`, so the flake alone is not enough.
-- **CI.** `checks` mirrors `packages`, so `nix flake check` on x86_64-linux
-  builds the package and on Darwin has nothing to build -- and says which systems
-  it omitted instead of passing silently. `--all-systems` cannot help from a
-  Darwin host. Until a Linux runner exists, the gate is `nix build` against a
-  remote builder. Without CI, a pull request that changes `src`
-  (`owner`/`repo`/`rev`) and its hash together is internally consistent and will
-  build fine, so review such diffs against upstream.
+- **PR CI.** Bumpkin runs a full build when it opens an update PR, but there is
+  no separate `pull_request` check workflow yet for manually authored PRs.
+  Review diffs that change `src` (`owner`/`repo`/`rev`) and its hash together
+  against upstream.
 
 ## Licence
 

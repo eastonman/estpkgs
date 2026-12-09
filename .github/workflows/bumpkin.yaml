@@ -1,0 +1,88 @@
+name: bumpkin
+
+on:
+  schedule:
+    # Daily around 04:00 UTC+8 (20:00 UTC); off-the-hour minute plus random
+    # jitter below spreads runs without delaying manual dispatches.
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Single package attribute to update (leave empty for all)"
+        required: false
+        type: string
+      maintainer:
+        description: "Maintainer handle to update (default: eastonman)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    name: bumpkin (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    concurrency:
+      group: bumpkin-${{ matrix.name }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+          - name: darwin
+            os: macos-latest
+
+    steps:
+      - name: Randomize scheduled start
+        if: github.event_name == 'schedule'
+        run: |
+          delay=$((RANDOM % 900))
+          echo "Sleeping ${delay}s before starting scheduled run"
+          sleep "$delay"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config --global user.name "bumpkin-bot"
+          git config --global user.email "bumpkin@eastonman.com"
+
+      - name: Run bumpkin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_PACKAGE: ${{ inputs.package }}
+          INPUT_MAINTAINER: ${{ inputs.maintainer }}
+          # Pinned 74k1/bumpkin v0.4.1 (2026-11-23).
+          BUMPKIN_REF: github:74k1/bumpkin/762ebd0c50e38ea9e606b63c1e74de124cdfff45
+        run: |
+          set -euo pipefail
+
+          if [ -n "$INPUT_PACKAGE" ]; then
+            system=$(nix eval --impure --raw --expr builtins.currentSystem)
+            if ! nix eval --raw ".#packages.${system}.${INPUT_PACKAGE}.name" >/dev/null 2>&1; then
+              echo "Package '${INPUT_PACKAGE}' is not available on ${system}; skipping."
+              exit 0
+            fi
+            TARGET=(--package "$INPUT_PACKAGE")
+          elif [ -n "$INPUT_MAINTAINER" ]; then
+            TARGET=(--maintainer "$INPUT_MAINTAINER")
+          else
+            TARGET=(--maintainer eastonman)
+          fi
+
+          nix run "$BUMPKIN_REF" -- update -v \
+            "${TARGET[@]}" --root . --commit --push --pr

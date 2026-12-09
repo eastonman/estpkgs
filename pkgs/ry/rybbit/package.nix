@@ -277,6 +277,7 @@ buildNpmPackage {
     maintainers = [
       {
         name = "EastonMan";
+        github = "eastonman";
         email = "me@eastonman.com";
       }
     ];

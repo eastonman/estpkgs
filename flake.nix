@@ -7,9 +7,9 @@
   # accept-flake-config.
 
   # Pinned to the branch the consumers actually run, not to unstable; the
-  # reason is in README.md ("Why the flake pins nixos-26.05") so it lives in one
+  # reason is in README.md ("Why the flake pins nixos-26.11") so it lives in one
   # place and gets updated with the pin.
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
     {
@@ -103,7 +103,7 @@
       checks = forAllSystems availableFor;
 
       # Pure `final: prev:` -- no pinned nixpkgs, no extra arguments. Consumers
-      # keep their own nixpkgs (26.05, 26.05-darwin) and just stack this on top.
+      # keep their own nixpkgs (26.11, 26.11-darwin) and just stack this on top.
       # Unfiltered: a consumer's own nixpkgs is the judge of what it can build.
       # Note that an attribute name that nixpkgs already has would shadow it in
       # the consumer's fixpoint; today no name here collides.
