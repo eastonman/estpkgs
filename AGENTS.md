@@ -21,6 +21,12 @@ Examples:
 - `fix(ci): fail on bumpkin errors and decouple rybbit npmDeps from patches`
 - `docs(readme): make root README concise and move rybbit notes per-package`
 
+Commits assisted by an LLM agent must include an `Assisted-by:` trailer identifying the agent/model, for example:
+
+```text
+Assisted-by: <agent> (<model>)
+```
+
 Commits on `main` are GPG-signed; do not bypass signing (`--no-gpg-sign`).
 
 ## Untracked working material
