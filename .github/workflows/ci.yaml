@@ -23,23 +23,30 @@ jobs:
       should_build: ${{ steps.changes.outputs.should_build }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Detect build-relevant changes
         id: changes
+        env:
+          # Interpolating these into the script with ${{ }} would let a crafted
+          # branch name run shell code (zizmor template-injection); env vars do not.
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            changed=$(git diff --name-only "origin/${BASE_REF}...HEAD")
           else
-            before="${{ github.event.before }}"
+            before="$BEFORE_SHA"
             if [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
               echo "should_build=true" >> "$GITHUB_OUTPUT"
               exit 0
@@ -54,10 +61,21 @@ jobs:
             echo "should_build=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+
+      # Cache the store instead of re-fetching nixpkgs, statix/deadnix and
+      # zizmor closures on every run. The key carries a content hash so a new
+      # lock or package edit saves a new entry; the prefix falls back to the
+      # previous one. Sizes stay well under the repo-wide 10 GiB cache budget.
+      - name: Restore Nix store cache
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ runner.arch }}-lint-${{ hashFiles('flake.lock', '**/*.nix', '.github/workflows/*.yaml') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-lint-
+          gc-max-store-size: 2G
 
       - name: Check formatting
         run: nix fmt -- --ci
@@ -66,6 +84,14 @@ jobs:
         run: |
           nix run --inputs-from . nixpkgs#statix -- check .
           nix run --inputs-from . nixpkgs#deadnix -- --fail .
+
+      # Version comes from the pinned nixpkgs, so a lock bump is the only way
+      # the audit rules change. Online mode (token present) adds the audits
+      # that need the GitHub API, e.g. impostor-commit.
+      - name: Audit workflows (zizmor)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: nix run --inputs-from . nixpkgs#zizmor -- --format=github .
 
       - name: Evaluate flake outputs
         run: nix flake check --no-build --all-systems
@@ -88,12 +114,24 @@ jobs:
             os: macos-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+
+      # Builds are the expensive half: a cache hit can skip the pnpm deps,
+      # Chromium and Telegram sources of an unchanged package. Keys are per
+      # OS/arch, so the three matrix legs never evict each other.
+      - name: Restore Nix store cache
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('flake.lock', '**/*.nix', '.github/workflows/*.yaml') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-build-
+          gc-max-store-size: 3G
 
       - name: Build checks
         run: nix flake check -L
