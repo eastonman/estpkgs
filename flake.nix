@@ -96,9 +96,7 @@
     {
       packages = forAllSystems availableFor;
 
-      # Buildable packages are the only thing worth checking here. On Darwin
-      # these are empty on purpose; `nix flake check` says so and prints which
-      # systems it omitted.
+      # Every package available on a given system is built by `nix flake check`.
       checks = forAllSystems availableFor;
 
       # Pure `final: prev:` -- no pinned nixpkgs, no extra arguments. Consumers

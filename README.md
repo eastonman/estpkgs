@@ -31,11 +31,11 @@
 
 ## Packages
 
-| Package | Version | Platforms | Description |
-| --- | --- | --- | --- |
-| [`rybbit`](pkgs/ry/rybbit/README.md) | `2.10.0` | `x86_64-linux` `aarch64-linux` | Self-hosted web analytics built from source with a minimal UI unlock patch. |
-| [`sljit`](pkgs/sl/sljit.nix) | `0-unstable-2026-11-07` | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | Platform-independent low-level Stack-Less JIT compiler static library (`libsljit.a`). |
-| [`telegram-macos`](pkgs/te/telegram-macos.nix) | `13.5.0` | `aarch64-darwin` | Native Swift Telegram client (`Telegram Swift.app`), preserving upstream's code signature. |
+| Package | Platforms | Description |
+| --- | --- | --- |
+| [`rybbit`](pkgs/ry/rybbit/README.md) | `x86_64-linux` `aarch64-linux` | Self-hosted web analytics built from source with a minimal UI unlock patch. |
+| [`sljit`](pkgs/sl/sljit.nix) | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | Platform-independent low-level Stack-Less JIT compiler static library (`libsljit.a`). |
+| [`telegram-macos`](pkgs/te/telegram-macos.nix) | `aarch64-darwin` | Native Swift Telegram client (`Telegram Swift.app`), preserving upstream's code signature. |
 
 > `packages.<system>` filters by `meta.platforms`; `overlays.default` is unfiltered (`final: prev:`).
 
