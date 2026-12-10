@@ -1,4 +1,4 @@
-# Rybbit 2.10.0 -- self-hostable web analytics, built from source.
+# Rybbit -- self-hostable web analytics, built from source.
 #
 # Originally derived from 74k1/tixpkgs (MIT) `pkgs/ry/rybbit/package.nix` and
 # migrated to upstream's root pnpm workspace layout in 2.10.0. Accepted changes
@@ -82,7 +82,8 @@ stdenv.mkDerivation (finalAttrs: {
                      'const Tilt_Warp = (_options: Record<string, unknown>) => ({ className: "" });'
 
     # Upstream hardcodes the listen port; make it configurable without a patch.
-    sed -i "s/port: 3001/port: parseInt(process.env.PORT || '3001')/g" server/src/index.ts
+    substituteInPlace server/src/index.ts \
+      --replace-fail 'port: 3001' "port: parseInt(process.env.PORT || '3001')"
   '';
 
   nativeBuildInputs = [
@@ -154,7 +155,8 @@ stdenv.mkDerivation (finalAttrs: {
     # with the artifact, not just with the repository. Named explicitly: `cp` of
     # a store path into a directory keeps the hash prefix in the file name.
     mkdir -p $out/share/doc/rybbit
-    cp ${./NOTICE} $out/share/doc/rybbit/NOTICE
+    substitute ${./NOTICE} $out/share/doc/rybbit/NOTICE \
+      --replace-fail '@version@' "${finalAttrs.version}"
     cp ${./LICENSE-inter} $out/share/doc/rybbit/LICENSE-inter
 
     # The database schema is not created by the server at boot (upstream runs

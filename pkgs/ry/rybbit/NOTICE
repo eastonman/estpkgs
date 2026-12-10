@@ -1,9 +1,8 @@
 This store path contains a modified build of Rybbit, prepared by estpkgs
 (https://github.com/eastonman/estpkgs; see that repository's history for the
-exact revision) from upstream v2.9.3
-(commit 908041772bc6cad14916d182e5bd0c8f0b9cbb32).
+exact revision and modification dates) from upstream tag v@version@.
 
-Modifications, made 2026-11-26 and recorded in that repository:
+Modifications recorded in that repository:
 
   • client/src/lib/const.ts                 adds IS_UNLOCKED
   • client/src/app/[site]/components/Sidebar/Sidebar.tsx
