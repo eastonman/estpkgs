@@ -1,7 +1,8 @@
-# Keeps the hash-pinned actions in .github/workflows current: without this,
-# zizmor's hash-pin requirement would freeze them at whatever commit they were
-# pinned to (zizmor's own ref-version-mismatch audit reads these comments).
-# bumpkin covers package versions; this file covers the workflows themselves.
+# Keeps the hash-pinned actions in .github/workflows and flake.lock current:
+# without this, zizmor's hash-pin requirement would freeze the workflows at
+# whatever commit they were pinned to (zizmor's ref-version-mismatch audit reads
+# those comments), and flake.lock would drift behind nixos-26.11. bumpkin covers
+# package versions; this file covers workflows and flake inputs.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -16,4 +17,16 @@ updates:
     # move together and there is only one CI run to look at.
     groups:
       actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nix
+    directory: /
+    schedule:
+      interval: weekly
+    # Matches the seven-day cooldown policy enforced by zizmor, and groups
+    # inputs into a single PR if more are added.
+    cooldown:
+      default-days: 7
+    groups:
+      flake-inputs:
         patterns: ["*"]

@@ -57,6 +57,18 @@ jobs:
           extra_nix_config: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
+      # Reuse the warm store across daily runs (falling back to ci.yaml's build
+      # cache on a cold key) so nixpkgs, bumpkin and unchanged package inputs do
+      # not re-download on every scheduled tick.
+      - name: Restore Nix store cache
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ runner.arch }}-bumpkin-${{ hashFiles('flake.lock', '**/*.nix', '.github/workflows/bumpkin.yaml') }}
+          restore-prefixes-first-match: |
+            nix-${{ runner.os }}-${{ runner.arch }}-bumpkin-
+            nix-${{ runner.os }}-${{ runner.arch }}-build-
+          gc-max-store-size: 2G
+
       - name: Configure git
         run: |
           git config --global user.name "bumpkin-bot"
