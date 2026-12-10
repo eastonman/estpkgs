@@ -12,8 +12,8 @@
 # name also matches what the community calls this client.
 #
 # Bumping: read the newest <item> in https://osx.telegram.org/updates/versions.xml
-# -- `sparkle:shortVersionString` and `sparkle:version` are `version` and
-# `build` below, and the `url` attribute next to them is the file to prefetch.
+# -- `<sparkle:shortVersionString>.<sparkle:version>` is `version` below, and
+# the `url` attribute next to them is the file to prefetch.
 # Driven by `passthru.updateScript` (there is no git tag / nix-update path).
 {
   lib,
@@ -27,9 +27,6 @@
 }:
 
 let
-  version = "13.5.0";
-  build = "283726";
-
   updateScript = writeShellApplication {
     name = "update-telegram-macos";
     runtimeInputs = [
@@ -69,20 +66,21 @@ let
       if not candidates:
           sys.exit("telegram-macos update: no valid enclosure found in versions.xml")
 
-      _, new_version, new_build, url = max(candidates, key=lambda c: c[0])
-      expected_url = f"https://osx.telegram.org/updates/Telegram-{new_version}.{new_build}.app.zip"
+      _, new_short, new_build, url = max(candidates, key=lambda c: c[0])
+      new_version = f"{new_short}.{new_build}"
+      expected_url = f"https://osx.telegram.org/updates/Telegram-{new_version}.app.zip"
       if url != expected_url:
           sys.exit(f"telegram-macos update: unexpected url {url!r} (expected {expected_url!r})")
 
       text = PKG_FILE.read_text()
       old_version_m = re.search(r'^\s*version = "([^"]+)";$', text, re.MULTILINE)
-      old_build_m = re.search(r'^\s*build = "([^"]+)";$', text, re.MULTILINE)
-      if not old_version_m or not old_build_m:
-          sys.exit("telegram-macos update: could not locate version/build in package file")
+      if not old_version_m:
+          sys.exit("telegram-macos update: could not locate version in package file")
 
-      old_version, old_build = old_version_m.group(1), old_build_m.group(1)
-      if ver_key(new_version, new_build) <= ver_key(old_version, old_build):
-          print(f"telegram-macos: already up to date ({old_version}.{old_build})")
+      old_version = old_version_m.group(1)
+      old_short, old_build = old_version.rsplit(".", 1)
+      if ver_key(new_short, new_build) <= ver_key(old_short, old_build):
+          print(f"telegram-macos: already up to date ({old_version})")
           sys.exit(0)
 
       prefetch = json.loads(
@@ -94,7 +92,6 @@ let
 
       for pattern, repl, label in [
           (r'^(\s*version = )"[^"]+";$', rf'\g<1>"{new_version}";', "version"),
-          (r'^(\s*build = )"[^"]+";$', rf'\g<1>"{new_build}";', "build"),
           (r'^(\s*hash = )"sha256-[^"]+";$', rf'\g<1>"{new_hash}";', "hash"),
       ]:
           text, count = re.subn(pattern, repl, text, count=1, flags=re.MULTILINE)
@@ -102,17 +99,17 @@ let
               sys.exit(f"telegram-macos update: failed to replace {label}")
 
       PKG_FILE.write_text(text)
-      print(f"telegram-macos: updated {old_version}.{old_build} -> {new_version}.{new_build}")
+      print(f"telegram-macos: updated {old_version} -> {new_version}")
       PY
     '';
   };
 in
-stdenv.mkDerivation {
+stdenv.mkDerivation (finalAttrs: {
   pname = "telegram-macos";
-  inherit version;
+  version = "13.5.0.283726";
 
   src = fetchurl {
-    url = "https://osx.telegram.org/updates/Telegram-${version}.${build}.app.zip";
+    url = "https://osx.telegram.org/updates/Telegram-${finalAttrs.version}.app.zip";
     hash = "sha256-ItPx9q96BIQYKdTcbuOwVzHSDX1tK7QSyeWMS6ZQ51o=";
   };
 
@@ -142,7 +139,6 @@ stdenv.mkDerivation {
     license = lib.licenses.gpl2Only;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     platforms = lib.platforms.darwin;
-    mainProgram = "Telegram Swift";
     # Not in nixpkgs' maintainer list on purpose: this repository's own entry.
     maintainers = [
       {
@@ -152,4 +148,4 @@ stdenv.mkDerivation {
       }
     ];
   };
-}
+})
