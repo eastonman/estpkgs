@@ -75,6 +75,9 @@
         import nixpkgs {
           inherit system;
           overlays = [ self.overlays.default ];
+          # GeoPulse is Business Source License 1.1 (Personal Use grant; converts
+          # to AGPL-3.0 after 4 years), which nixpkgs classifies as unfree.
+          config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) [ "geopulse" ];
         };
 
       # What this flake provides *and can build* on `system`, read back out of

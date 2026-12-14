@@ -1,0 +1,25 @@
+{
+  "version": "2.5.1",
+  "assets": {
+    "x86_64-linux": {
+      "filename": "geopulse-backend-native-amd64-2.5.1",
+      "hash": "sha256-ZwE0KuwCL8SekciT8ZDIhePSQysGDTlzufCVo+TgknY="
+    },
+    "x86_64-linux-compat": {
+      "filename": "geopulse-backend-native-amd64-compat-2.5.1",
+      "hash": "sha256-uuzbr0PNPeEWneu1KkeM4dn5wrSz9pwGDLt6yPN1vt4="
+    },
+    "aarch64-linux": {
+      "filename": "geopulse-backend-native-arm64-2.5.1",
+      "hash": "sha256-XRQaNmWxuCmuNkMnzmRM6h8eRc9fKPD6wMTdVViNcqU="
+    },
+    "aarch64-linux-compat": {
+      "filename": "geopulse-backend-native-arm64-compat-2.5.1",
+      "hash": "sha256-nyZ/4xR7jsceAms1gk2dAGpdj3UW6kBXiT4obYZMnK0="
+    },
+    "frontend": {
+      "filename": "geopulse-frontend-2.5.1.tar.gz",
+      "hash": "sha256-2rhH1+oaUE8EYJdL7vqAuq7v/K86QPbkuwT32dIxCkY="
+    }
+  }
+}

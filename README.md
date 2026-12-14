@@ -33,6 +33,7 @@
 
 | Package | Platforms | Description |
 | --- | --- | --- |
+| [`geopulse`](pkgs/ge/geopulse/README.md) | `x86_64-linux` `aarch64-linux` | Self-hosted location history and timeline platform (prebuilt native backend + web UI). |
 | [`rybbit`](pkgs/ry/rybbit/README.md) | `x86_64-linux` `aarch64-linux` | Self-hosted web analytics built from source with a minimal UI unlock patch. |
 | [`sljit`](pkgs/sl/sljit.nix) | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | Platform-independent low-level Stack-Less JIT compiler static library (`libsljit.a`). |
 | [`telegram-macos`](pkgs/te/telegram-macos.nix) | `aarch64-darwin` | Native Swift Telegram client (`Telegram Swift.app`), preserving upstream's code signature. |

@@ -26,3 +26,10 @@ this repository's.
   Inter typeface (shipped with the client)
     SIL Open Font License 1.1, https://rsms.me/inter/ -- see
     pkgs/ry/rybbit/LICENSE-inter, installed next to the artifact's NOTICE.
+
+  pkgs/ge/geopulse -- GeoPulse
+    https://github.com/tess1o/GeoPulse -- Business Source License 1.1
+    Copyright (c) 2025-2026 Oleksandr Chalyi. Personal Use grant; converts to
+    AGPL-3.0-or-later four years after publication. Upstream prebuilt release
+    artifacts are repackaged unmodified; the license text is installed at
+    $out/share/doc/geopulse/LICENSE.
