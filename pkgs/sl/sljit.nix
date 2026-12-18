@@ -16,13 +16,13 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "sljit";
-  version = "0-unstable-2026-12-17";
+  version = "0-unstable-2026-12-18";
 
   src = fetchFromGitHub {
     owner = "zherczeg";
     repo = "sljit";
-    rev = "ca384e76c220ef65d49ee3c3aa3b865bfe1aadcb";
-    hash = "sha256-nEclrsUlxgtDbSJLWBuOxCU1BxYNpUHFIJ5LFRC2MNw=";
+    rev = "eadd062ff2feacfdb9107e455409a4c0dc27acf7";
+    hash = "sha256-HauPeijtJP6VTnRGkipD58s+Gj67bffcnHvqyvSdH4w=";
   };
 
   strictDeps = true;
