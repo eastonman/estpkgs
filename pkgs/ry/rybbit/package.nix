@@ -127,15 +127,19 @@ stdenv.mkDerivation (finalAttrs: {
 
     # Materialize a portable production tree for the server (resolving
     # workspace:* links like @rybbit/shared and keeping drizzle-kit).
+    # Use shared-lockfile deploy (inject-workspace-packages=true) instead of
+    # --legacy: --legacy forces frozenLockfile=false, which drops platform
+    # optionalDependencies (such as @esbuild/linux-x64 needed by drizzle-kit)
+    # in offline mode.
     pnpm --filter rybbit-backend deploy \
-      --legacy \
+      --config.inject-workspace-packages=true \
       --prod \
       --offline \
       --ignore-scripts \
       --store-dir "$STORE_PATH" \
       "$out/share/rybbit-server"
 
-    # pnpm deploy --legacy leaves a hoisted self-link pointing back into /build.
+    # Remove any hoisted self-link pointing back into /build.
     rm -f "$out/share/rybbit-server/node_modules/.pnpm/node_modules/rybbit-backend"
 
     # @mongodb-js/zstd vendors its own zstd; point it at nixpkgs' instead of
@@ -194,6 +198,38 @@ stdenv.mkDerivation (finalAttrs: {
       --add-flags $out/share/rybbit-client/client/server.js
 
     runHook postInstall
+  '';
+
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+
+    # Verify the rebuilt @mongodb-js/zstd native addon loads cleanly.
+    (
+      cd "$out/share/rybbit-server"
+      ${lib.getExe nodejs} -e 'require("@mongodb-js/zstd")'
+    )
+
+    # Verify rybbit-migrate loads drizzle.config.ts via esbuild (catches missing
+    # platform optionalDependencies like @esbuild/linux-x64) and reaches the DB
+    # connect step instead of crashing before parsing the config.
+    set +e
+    migrate_out=$(
+      POSTGRES_HOST=127.0.0.1 \
+      POSTGRES_PORT=1 \
+      POSTGRES_DB=rybbit \
+      POSTGRES_USER=rybbit \
+      POSTGRES_PASSWORD=test \
+      "$out/bin/rybbit-migrate" 2>&1
+    )
+    migrate_rc=$?
+    set -e
+    if [ "$migrate_rc" -eq 0 ] || ! printf '%s\n' "$migrate_out" | grep -q 'ECONNREFUSED'; then
+      printf 'rybbit-migrate smoke check failed (exit %s):\n%s\n' "$migrate_rc" "$migrate_out" >&2
+      exit 1
+    fi
+
+    runHook postInstallCheck
   '';
 
   passthru = {
