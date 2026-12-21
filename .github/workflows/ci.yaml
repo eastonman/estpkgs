@@ -69,13 +69,15 @@ jobs:
       # Cache the store instead of re-fetching nixpkgs, statix/deadnix and
       # zizmor closures on every run. The key carries a content hash so a new
       # lock or package edit saves a new entry; the prefix falls back to the
-      # previous one. Sizes stay well under the repo-wide 10 GiB cache budget.
+      # previous one. Only main saves (a PR's cache is unreachable from main),
+      # and prune-caches keeps one entry per prefix under the 10 GiB budget.
       - name: Restore Nix store cache
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
           primary-key: nix-${{ runner.os }}-${{ runner.arch }}-lint-${{ hashFiles('flake.lock', '**/*.nix', '.github/workflows/*.yaml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-lint-
           gc-max-store-size: 2G
+          save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check formatting
         run: nix fmt -- --ci
@@ -88,6 +90,9 @@ jobs:
       # Version comes from the pinned nixpkgs, so a lock bump is the only way
       # the audit rules change. Online mode (token present) adds the audits
       # that need the GitHub API, e.g. impostor-commit.
+      - name: Lint workflows (actionlint)
+        run: nix run --inputs-from . nixpkgs#actionlint
+
       - name: Audit workflows (zizmor)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -132,12 +137,47 @@ jobs:
           primary-key: nix-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('flake.lock', '**/*.nix', '.github/workflows/*.yaml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-build-
           gc-max-store-size: 3G
+          save: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build checks
         run: nix flake check -L
 
+      # Valid is not enough (an ad-hoc signature is valid too): require
+      # Telegram's own Developer ID team and bundle identifier.
       - name: Verify macOS bundle signatures
         if: matrix.name == 'aarch64-darwin'
         run: |
           out=$(nix build --no-link --print-out-paths .#packages.aarch64-darwin.telegram-macos)
-          codesign --verify --deep --strict "$out/Applications/Telegram Swift.app"
+          codesign --verify --deep --strict \
+            -R='identifier "ru.keepcoder.Telegram" and anchor apple generic and certificate leaf[subject.OU] = "6N38VWS5BX"' \
+            "$out/Applications/Telegram Swift.app"
+
+  # Each content change saves a new ~1 GiB entry per leg, and GitHub only
+  # evicts past 10 GiB. Keep the newest entry per key prefix (lint, build per
+  # OS/arch, bumpkin) and anything not on main; restore falls back by prefix,
+  # so older entries are never read again. Runs no repository code.
+  prune-caches:
+    name: prune caches
+    needs: [lint, build]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete superseded caches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh cache list --limit 100 --json id,key,ref,createdAt --jq '
+            map(. + {prefix: (.key | sub("-[0-9a-f]{64}$"; ""))})
+            | map(select(.ref != "refs/heads/main"))
+              + (map(select(.ref == "refs/heads/main"))
+                 | group_by(.prefix) | map(sort_by(.createdAt) | .[:-1]) | add // [])
+            | .[] | "\(.id) \(.key)"' |
+          while read -r id key; do
+            echo "Deleting ${key}"
+            gh cache delete "$id"
+          done
