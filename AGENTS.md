@@ -21,10 +21,10 @@ Examples:
 - `fix(ci): fail on bumpkin errors and decouple rybbit npmDeps from patches`
 - `docs(readme): make root README concise and move rybbit notes per-package`
 
-Commits assisted by an LLM agent must include an `Assisted-by:` trailer identifying the agent/model, for example:
+Commits assisted by an LLM agent must include an `Assisted-by:` trailer naming the agent as it brands itself and the exact model ID, for example:
 
 ```text
-Assisted-by: <agent> (<model>)
+Assisted-by: Claude Code (claude-opus-5-5)
 ```
 
 Commits on `main` are GPG-signed; do not bypass signing (`--no-gpg-sign`).
@@ -41,4 +41,7 @@ Do **not** commit intermediate plans, design specs, scratch notes, build logs, o
 - **Packages only:** no NixOS or Home Manager modules. Place packages at `pkgs/<two letters>/<name>/package.nix` or `pkgs/<two letters>/<name>.nix` without shadowing existing `nixpkgs` attributes.
 - **Keep root `README.md` concise:** add one row to the Packages table; put package-specific deployment or patch notes in `pkgs/<xy>/<name>/README.md`.
 - **Update automation:** set `meta.maintainers` with `github = "eastonman"` so `bumpkin` discovers the package, and provide `passthru.updateScript` when upstream is not git-tag-based.
-- **Formatting & checks:** run `nix fmt` before committing and verify package evaluation/builds (`nix build` / `nix eval`).
+- **Unfree packages:** add the name to `allowUnfreePredicate` in `flake.nix` and say so in the package's Packages-table row.
+- **Licenses travel with the output:** install upstream license/NOTICE files under `$out/share/doc/<name>/`, add third-party terms to the root `NOTICE`, and start every patch with a header (SPDX license, upstream, purpose) before the first `diff --git`.
+- **Tests:** `nix flake check` builds every available package plus each package's `passthru.tests` and any derivation-valued `passthru.updateScript`; put variant builds and smoke tests there rather than in CI scripts.
+- **Formatting & checks:** before committing, run `nix fmt`, `statix check .`, `deadnix --fail .`, `nix flake check --no-build --all-systems`, and build the changed packages (`nix build .#checks.<system>.<name>`). Lint workflow changes with `actionlint` and `zizmor`.
