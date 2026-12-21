@@ -142,6 +142,13 @@ jobs:
             exit 1
           fi
 
+      # Source prefetching leaves root-owned 0600 <path>.lock files in the
+      # store; the cache action's unprivileged tar cannot read them and the
+      # save fails. No Nix process holds them by now.
+      - name: Remove stale store locks before caching
+        if: ${{ !cancelled() }}
+        run: sudo find /nix/store -maxdepth 1 -name '*.lock' -type f -delete
+
   # PRs opened with GITHUB_TOKEN get their pull_request CI run parked as
   # "action_required" until a maintainer approves it. workflow_dispatch is
   # exempt from that gate, and its check runs land on the PR's head commit,
@@ -169,9 +176,10 @@ jobs:
                       | select(.headRefName | startswith("bumpkin/"))
                       | "\(.headRefName) \(.headRefOid)"' |
           while read -r branch sha; do
-            # Skip commits that already have a real (approved or dispatched) run.
+            # Skip commits with a real run (approved or dispatched, finished or
+            # in progress); a parked, cancelled or skipped run does not count.
             count=$(gh api "repos/${GH_REPO}/actions/workflows/ci.yaml/runs?head_sha=${sha}" \
-              --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length')
+              --jq '[.workflow_runs[] | select(.conclusion | IN("action_required", "cancelled", "skipped") | not)] | length')
             if [ "$count" -eq 0 ]; then
               echo "Dispatching ci on ${branch} (${sha})"
               gh workflow run ci.yaml --ref "$branch"
