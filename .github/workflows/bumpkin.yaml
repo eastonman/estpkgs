@@ -46,17 +46,20 @@ jobs:
           echo "Sleeping ${delay}s before starting scheduled run"
           sleep "$delay"
 
+      # This job's token can push, and it builds upstream code at HEAD, so the
+      # token is never written where a build user could read it: no persisted
+      # checkout credentials, no access-tokens in the world-readable
+      # /etc/nix/nix.conf, and sandboxed builds on Darwin too (Nix defaults
+      # to unsandboxed there).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-          # Explicit: bumpkin pushes the update branch from this checkout.
-          persist-credentials: true
+          persist-credentials: false
 
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
-            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+            sandbox = true
 
       # Reuse the warm store across daily runs (falling back to ci.yaml's build
       # cache on a cold key) so nixpkgs, bumpkin and unchanged package inputs do
@@ -70,10 +73,18 @@ jobs:
             nix-${{ runner.os }}-${{ runner.arch }}-build-
           gc-max-store-size: 2G
 
-      - name: Configure git
+      - name: Configure git and Nix credentials
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global user.name "bumpkin-bot"
           git config --global user.email "bumpkin@eastonman.com"
+          # git push asks gh, which reads GH_TOKEN from bumpkin's environment.
+          gh auth setup-git
+          # Evaluator-side GitHub fetches run as this user, so the token goes
+          # in a user config only this user can read.
+          mkdir -p ~/.config/nix
+          (umask 077 && echo "access-tokens = github.com=${GH_TOKEN}" > ~/.config/nix/nix.conf)
 
       - name: Run bumpkin
         env:
@@ -86,10 +97,23 @@ jobs:
         run: |
           set -euo pipefail
 
+          # A package available on Linux is updated by the Linux leg only, so
+          # the two legs never race on the same bumpkin/<package> branch.
+          if [ "$RUNNER_OS" = macOS ]; then
+            BUMPKIN_SKIP=$(nix eval --raw .#packages.x86_64-linux \
+              --apply 'p: builtins.concatStringsSep "," (builtins.attrNames p)')
+            export BUMPKIN_SKIP
+            echo "Skipping packages owned by the Linux leg: ${BUMPKIN_SKIP}"
+          fi
+
           if [ -n "$INPUT_PACKAGE" ]; then
             system=$(nix eval --impure --raw --expr builtins.currentSystem)
             if ! nix eval --raw ".#packages.${system}.${INPUT_PACKAGE}.name" >/dev/null 2>&1; then
               echo "Package '${INPUT_PACKAGE}' is not available on ${system}; skipping."
+              exit 0
+            fi
+            if [[ ",${BUMPKIN_SKIP:-}," == *",${INPUT_PACKAGE},"* ]]; then
+              echo "Package '${INPUT_PACKAGE}' is updated by the Linux leg; skipping."
               exit 0
             fi
             TARGET=(--package "$INPUT_PACKAGE")
@@ -99,9 +123,10 @@ jobs:
             TARGET=(--maintainer eastonman)
           fi
 
-          # bumpkin exits 0 in --maintainer batch mode even when individual
-          # packages fail to update; fail the job if any package errored out
-          # without opening a PR.
+          # bumpkin exits 0 when individual packages fail, so fail the job on
+          # its outcome lines instead: update errors and failed builds (batch
+          # summary or single-package WARN; the PR is still opened for those),
+          # and pushes or PRs that never reached GitHub.
           log=$(mktemp)
           trap 'rm -f "$log"' EXIT
           set +e
@@ -112,8 +137,8 @@ jobs:
           if [ "$rc" -ne 0 ]; then
             exit "$rc"
           fi
-          if grep -Eq 'INFO failed: [1-9]' "$log"; then
-            echo "::error::One or more packages failed to update; see log above."
+          if grep -Eq 'INFO (failed|updated, build failed): [1-9]|WARN [^ ]+: (updated, build failed|push failed|PR creation failed)' "$log"; then
+            echo "::error::One or more packages failed to update, build or open a PR; see log above."
             exit 1
           fi
 
