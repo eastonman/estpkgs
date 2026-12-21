@@ -12,7 +12,10 @@ Modifications recorded in that repository:
   • client/src/app/layout.tsx               next/font/local instead of Google
   • client/src/app/[site]/main/components/MainSection/MainSection.tsx
                                             decorative font stubbed
-  • server/src/index.ts                     listen port from $PORT
+  • server/src/index.ts                     listen address from $HOST
+                                            (default 127.0.0.1) and port
+                                            from $PORT
+  • client/src/components/VersionCheck.tsx  release check disabled
 
 Rybbit is licensed AGPL-3.0: the corresponding source is the upstream tag
 above plus that repository. Not affiliated with rybbit-io; no upstream support

@@ -16,7 +16,12 @@ Self-hosted [Rybbit](https://github.com/rybbit-io/rybbit) built from source (ups
 2. **Run migrations before starting the server:** run `rybbit-migrate` as `ExecStartPre` or an ordered oneshot with the same PostgreSQL environment as `rybbit-server`.
 3. **Provide runtime environment variables:** `POSTGRES_{HOST,PORT,DB,USER,PASSWORD}`, `CLICKHOUSE_{HOST,DB,PASSWORD}` (`CLICKHOUSE_HOST` is an HTTP URL), `REDIS_{HOST,PORT,PASSWORD}`, `BETTER_AUTH_SECRET`, `BASE_URL`, and `DISABLE_SIGNUP=true` once the first account exists (enforced at runtime via `/api/config`).
 4. **Provide writable `HOME` / cache / tmp** for Chromium profiles and Next.js caches.
-5. **Split traffic at the reverse proxy:** route `/api/*` and OAuth discovery paths to `rybbit-server` (`0.0.0.0:3001`, `trustProxy` — keep firewalled), and everything else to `rybbit-client` (`127.0.0.1:3002`).
+5. **Split traffic at the reverse proxy:** route `/api/*` and OAuth discovery paths to `rybbit-server` (`127.0.0.1:3001`, `trustProxy`), and everything else to `rybbit-client` (`127.0.0.1:3002`). Set `HOST=0.0.0.0` on `rybbit-server` only if the proxy runs on another host, and firewall the port.
+
+## Privacy defaults
+
+- `rybbit-server` sets `DISABLE_TELEMETRY=true` by default, which stops upstream's daily instance report (instance ID, version, row counts) to `demo.rybbit.com`. Set `DISABLE_TELEMETRY=false` to opt back in.
+- The admin UI's release check against `app.rybbit.io` is disabled at build time.
 
 ## Known limitations
 

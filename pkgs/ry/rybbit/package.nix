@@ -81,9 +81,16 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'import { Tilt_Warp } from "next/font/google";' \
                      'const Tilt_Warp = (_options: Record<string, unknown>) => ({ className: "" });'
 
-    # Upstream hardcodes the listen port; make it configurable without a patch.
+    # Upstream hardcodes 0.0.0.0:3001. Listen on loopback by default (the
+    # reverse proxy is the public entry point); HOST=0.0.0.0 exposes it.
     substituteInPlace server/src/index.ts \
-      --replace-fail 'port: 3001' "port: parseInt(process.env.PORT || '3001')"
+      --replace-fail 'port: 3001, host: "0.0.0.0"' \
+                     "port: parseInt(process.env.PORT || '3001'), host: process.env.HOST || '127.0.0.1'" \
+      --replace-fail 'listening on http://0.0.0.0:3001' 'listening on http://''${process.env.HOST || "127.0.0.1"}:''${process.env.PORT || 3001}'
+
+    # The admin UI polls app.rybbit.io for the latest release on each session.
+    substituteInPlace client/src/components/VersionCheck.tsx \
+      --replace-fail 'enabled: shouldCheckVersion,' 'enabled: false,'
   '';
 
   nativeBuildInputs = [
@@ -173,9 +180,12 @@ stdenv.mkDerivation (finalAttrs: {
       --add-flags migrate \
       --add-flags --config=drizzle.config.ts
 
+    # Upstream's server reports instance stats to demo.rybbit.com daily unless
+    # DISABLE_TELEMETRY=true; opt-out by default, a deployment may opt back in.
     makeWrapper ${lib.getExe nodejs} $out/bin/rybbit-server \
       --chdir $out/share/rybbit-server \
       --set-default NODE_ENV production \
+      --set-default DISABLE_TELEMETRY true \
       --set NEXT_TELEMETRY_DISABLED 1 \
       --set-default PORT 3001 \
       --set PUPPETEER_EXECUTABLE_PATH ${lib.getExe chromium} \
@@ -184,6 +194,7 @@ stdenv.mkDerivation (finalAttrs: {
     makeWrapper ${lib.getExe nodejs} $out/bin/rybbit-server-cluster \
       --chdir $out/share/rybbit-server \
       --set-default NODE_ENV production \
+      --set-default DISABLE_TELEMETRY true \
       --set NEXT_TELEMETRY_DISABLED 1 \
       --set-default PORT 3001 \
       --set PUPPETEER_EXECUTABLE_PATH ${lib.getExe chromium} \
