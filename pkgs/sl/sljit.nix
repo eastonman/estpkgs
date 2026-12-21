@@ -53,10 +53,10 @@ stdenv.mkDerivation (finalAttrs: {
 
   installPhase = ''
     runHook preInstall
-    mkdir -p "$out/lib/pkgconfig" "$out/include/sljit" "$out/share/licenses/sljit"
+    mkdir -p "$out/lib/pkgconfig" "$out/include/sljit" "$out/share/doc/sljit"
     cp libsljit.a "$out/lib/"
     cp sljit_src/*.h "$out/include/sljit/"
-    cp LICENSE "$out/share/licenses/sljit/"
+    cp LICENSE "$out/share/doc/sljit/"
     cat > "$out/lib/pkgconfig/sljit.pc" <<EOF
     prefix=$out
     includedir=\''${prefix}/include/sljit
