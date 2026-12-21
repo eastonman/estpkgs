@@ -17,7 +17,7 @@
 # Driven by `passthru.updateScript` (there is no git tag / nix-update path).
 {
   lib,
-  stdenv,
+  stdenvNoCC,
   fetchurl,
   unzip,
   cacert,
@@ -104,7 +104,7 @@ let
     '';
   };
 in
-stdenv.mkDerivation (finalAttrs: {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "telegram-macos";
   version = "13.5.0.283726";
 
@@ -117,6 +117,7 @@ stdenv.mkDerivation (finalAttrs: {
   # changes, so upstream's bundle layout stays as shipped.
   sourceRoot = "Telegram.app";
 
+  strictDeps = true;
   nativeBuildInputs = [ unzip ];
 
   dontFixup = true;
