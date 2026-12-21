@@ -12,6 +12,7 @@
   callPackage,
   fetchurl,
   autoPatchelfHook,
+  runtimeShell,
   zlib,
   cacert,
   curl,
@@ -140,12 +141,15 @@ stdenv.mkDerivation (finalAttrs: {
   # Stripping GraalVM native-image executables can break embedded metadata.
   dontStrip = true;
 
+  strictDeps = true;
+
   nativeBuildInputs = [
     autoPatchelfHook
   ];
 
+  # The native image needs only libc and zlib (autoPatchelfHook fails the
+  # build if a NEEDED library is missing).
   buildInputs = [
-    stdenv.cc.cc.lib
     zlib
   ];
 
@@ -153,29 +157,16 @@ stdenv.mkDerivation (finalAttrs: {
     runHook preInstall
 
     install -Dm755 "${finalAttrs.backendSrc}" "$out/libexec/geopulse/geopulse-backend"
-
     mkdir -p "$out/bin"
-    cat > "$out/bin/geopulse-backend" <<EOF
-    #!${stdenv.shell}
-    set -eu
-    BIN="$out/libexec/geopulse/geopulse-backend"
-    EOF
-    cat >> "$out/bin/geopulse-backend" <<'EOF'
-    # Match upstream's default native-image GC tuning; NATIVE_IMAGE_OPTS
-    # replaces the defaults, while NATIVE_IMAGE_OPTS_EXTRA appends to them.
-    GEOPULSE_BACKEND_NATIVE_IMAGE_OPTS_DEFAULT="''${GEOPULSE_BACKEND_NATIVE_IMAGE_OPTS_DEFAULT:--XX:MaximumHeapSizePercent=70 -XX:MaxNewSize=33554432 -XX:MaxHeapFree=8388608 -XX:+ExitOnOutOfMemoryError}"
-
-    if [ "$#" -eq 0 ]; then
-      export QUARKUS_HTTP_HOST="''${QUARKUS_HTTP_HOST:-127.0.0.1}"
-      exec "$BIN" ''${NATIVE_IMAGE_OPTS:-$GEOPULSE_BACKEND_NATIVE_IMAGE_OPTS_DEFAULT} ''${NATIVE_IMAGE_OPTS_EXTRA:-}
-    fi
-
-    exec "$BIN" -Dquarkus.http.port=0 "$@"
-    EOF
+    substitute ${./geopulse-backend.sh} "$out/bin/geopulse-backend" \
+      --subst-var out \
+      --subst-var-by shell ${runtimeShell}
     chmod 755 "$out/bin/geopulse-backend"
 
     mkdir -p "$out/share/geopulse-ui"
     tar -xzf "${finalAttrs.frontendSrc}" -C "$out/share/geopulse-ui"
+    # A changed tarball layout must fail here, not in the reverse proxy.
+    test -f "$out/share/geopulse-ui/index.html"
 
     # BSL 1.1 requires conspicuously displaying the license with every copy.
     install -Dm644 "${./LICENSE}" "$out/share/doc/geopulse/LICENSE"
