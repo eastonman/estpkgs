@@ -12,6 +12,7 @@
   stdenv,
   fetchFromGitHub,
   nix-update-script,
+  testers,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -75,12 +76,15 @@ stdenv.mkDerivation (finalAttrs: {
     updateScript = nix-update-script {
       extraArgs = [ "--version=branch" ];
     };
+    # The hand-written sljit.pc must resolve for consumers.
+    tests.pkg-config = testers.hasPkgConfigModules { package = finalAttrs.finalPackage; };
   };
 
   meta = {
     description = "Platform-independent low-level Stack-Less JIT compiler library";
     homepage = "https://zherczeg.github.io/sljit/";
     license = lib.licenses.bsd2;
+    pkgConfigModules = [ "sljit" ];
     sourceProvenance = [ lib.sourceTypes.fromSource ];
     platforms = lib.platforms.unix;
     # Not in nixpkgs' maintainer list on purpose: this repository's own entry.
