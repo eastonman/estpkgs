@@ -1,33 +1,29 @@
 <div align="center">
-  <br />
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg" />
-    <img alt="estpkgs" src="assets/logo-light.svg" width="330" />
+    <img alt="estpkgs" src="assets/logo-light.svg" width="280" />
   </picture>
 
   <p>
     <strong>Packages-only Nix flake</strong> for software not carried in <a href="https://github.com/NixOS/nixpkgs">nixpkgs</a>.<br />
-    <sub>No NixOS or Home Manager modules — host configuration stays with the consumer.</sub>
+    <sub>A personal flake: packages exist for the maintainer's own deployments and may be dropped when unused.<br />
+    No NixOS or Home Manager modules, and no binary cache — everything builds locally.</sub>
   </p>
 
   <p>
     <a href="https://github.com/eastonman/estpkgs/actions/workflows/ci.yaml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/eastonman/estpkgs/ci.yaml?branch=main&style=flat-square&label=CI&labelColor=1e293b" /></a>
     <a href="https://github.com/eastonman/estpkgs/actions/workflows/bumpkin.yaml"><img alt="bumpkin" src="https://img.shields.io/github/actions/workflow/status/eastonman/estpkgs/bumpkin.yaml?branch=main&style=flat-square&label=bumpkin&labelColor=1e293b" /></a>
-    <a href="flake.nix"><img alt="nixpkgs 26.11" src="https://img.shields.io/badge/nixpkgs-26.11-5277C3?style=flat-square&logo=nixos&logoColor=white&labelColor=1e293b" /></a>
-    <img alt="Platforms" src="https://img.shields.io/badge/platforms-x86__64--linux%20%7C%20aarch64--linux%20%7C%20aarch64--darwin-4A70BF?style=flat-square&labelColor=1e293b" />
-    <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7EBAE4?style=flat-square&labelColor=1e293b" /></a>
+    <a href="flake.nix"><img alt="nixpkgs 26.11" src="https://img.shields.io/badge/nixpkgs-26.11-4A70BF?style=flat-square&logo=nixos&logoColor=white&labelColor=1e293b" /></a>
+    <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4A70BF?style=flat-square&labelColor=1e293b" /></a>
   </p>
 
   <p>
     <a href="#packages">Packages</a> &nbsp;&middot;&nbsp;
     <a href="#usage">Usage</a> &nbsp;&middot;&nbsp;
-    <a href="#repository">Repository</a> &nbsp;&middot;&nbsp;
+    <a href="#maintenance">Maintenance</a> &nbsp;&middot;&nbsp;
     <a href="#license--attribution">License</a>
   </p>
 </div>
-
----
 
 ## Packages
 
@@ -48,10 +44,14 @@
 {
   inputs.estpkgs = {
     url = "github:eastonman/estpkgs";
+    # Only if your nixpkgs input tracks nixos-26.11; see the note below.
     inputs.nixpkgs.follows = "nixpkgs";
   };
 }
 ```
+
+> [!NOTE]
+> **Pin:** fixed-output hashes (such as rybbit's `pnpmDeps`) are verified against `nixos-26.11`. Following a different nixpkgs branch can change a fetcher and produce a hash mismatch; in that case drop `follows` to use the tested pin, or override the hash.
 
 ### Overlay or direct package
 
@@ -66,24 +66,18 @@ inputs.estpkgs.packages.${pkgs.stdenv.hostPlatform.system}.rybbit
 ### Build directly
 
 ```sh
-nix build github:eastonman/estpkgs#rybbit          # Linux
+nix build github:eastonman/estpkgs#geopulse        # Linux
+nix build github:eastonman/estpkgs#rybbit          # Linux; deployments need .override { backendUrl = "…"; }
 nix build github:eastonman/estpkgs#sljit           # Linux / macOS
 nix build github:eastonman/estpkgs#telegram-macos  # macOS
 ```
 
-> [!NOTE]
-> **Pin & caching:** Fixed-output hashes (such as rybbit's `pnpmDeps`) are verified against `nixos-26.11`, and there is no binary cache yet. With `inputs.nixpkgs.follows` on another branch, a fetcher change can produce a hash mismatch; override the hash or follow `nixos-26.11`.
+The package READMEs linked in the table list deployment requirements; rybbit in particular bakes its public origin in at build time.
 
-## Repository
+## Maintenance
 
-| Area | Details |
-| --- | --- |
-| **Layout** | `pkgs/<two letters>/<name>/package.nix` or `pkgs/<two letters>/<name>.nix` (auto-discovered, matching nixpkgs' `pkgs/by-name`). Format with `nix fmt`. |
-| **CI** | [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml) checks formatting, `statix`/`deadnix`, audits the workflow files themselves with [`zizmor`](https://docs.zizmor.sh/), evaluates the flake across all systems, and builds every package on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (skipping builds on doc-only changes). Third-party actions are hash-pinned, and the Nix store is restored from the GitHub Actions cache. |
-| **Automated updates** | [`.github/workflows/bumpkin.yaml`](.github/workflows/bumpkin.yaml) runs [74k1/bumpkin](https://github.com/74k1/bumpkin) daily on Linux and macOS with full builds before opening update PRs. [Dependabot](.github/dependabot.yml) keeps the hash-pinned workflow actions and `flake.lock` current, one grouped PR per ecosystem per week after a seven-day cooldown. |
+[CI](.github/workflows/ci.yaml) evaluates the flake for every system and builds each package, with its tests, on every system it supports, against the pinned nixpkgs. [bumpkin](https://github.com/74k1/bumpkin) opens version-bump PRs daily and CI builds each one; Dependabot keeps `flake.lock` and the workflow actions current. Contributor conventions live in [`AGENTS.md`](AGENTS.md).
 
 ## License & Attribution
 
-Packaging and flake files are MIT ([`LICENSE`](LICENSE)). Patches against copyleft software carry the upstream project's license; see [`NOTICE`](NOTICE) and per-package `NOTICE` files for third-party terms.
-
-`pkgs/ry/rybbit/package.nix` started from [74k1/tixpkgs](https://github.com/74k1/tixpkgs) (MIT); copyright stays with its authors.
+Packaging and flake files are MIT ([`LICENSE`](LICENSE)). Patches against copyleft software carry the upstream project's license; third-party terms and attribution are in [`NOTICE`](NOTICE).
