@@ -9,6 +9,7 @@
 {
   lib,
   stdenv,
+  callPackage,
   fetchurl,
   autoPatchelfHook,
   zlib,
@@ -184,6 +185,11 @@ stdenv.mkDerivation (finalAttrs: {
 
   passthru = {
     inherit updateScript;
+    # The update script writes the compat hashes without fetching them; this
+    # makes CI fetch and verify the compat backend too.
+    tests = lib.optionalAttrs (!compat) {
+      compat = callPackage ./package.nix { compat = true; };
+    };
   };
 
   meta = {
