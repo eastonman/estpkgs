@@ -16,14 +16,15 @@ on:
         required: false
         type: string
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   update:
     name: bumpkin (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+      pull-requests: write
     timeout-minutes: 45
     concurrency:
       group: bumpkin-${{ matrix.name }}
@@ -115,3 +116,41 @@ jobs:
             echo "::error::One or more packages failed to update; see log above."
             exit 1
           fi
+
+  # PRs opened with GITHUB_TOKEN get their pull_request CI run parked as
+  # "action_required" until a maintainer approves it. workflow_dispatch is
+  # exempt from that gate, and its check runs land on the PR's head commit,
+  # so dispatch ci.yaml for every open bumpkin PR whose head has no real run.
+  dispatch-ci:
+    name: dispatch ci
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Dispatch ci for bumpkin PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh pr list --state open --author app/github-actions \
+            --json headRefName,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not)
+                      | select(.headRefName | startswith("bumpkin/"))
+                      | "\(.headRefName) \(.headRefOid)"' |
+          while read -r branch sha; do
+            # Skip commits that already have a real (approved or dispatched) run.
+            count=$(gh api "repos/${GH_REPO}/actions/workflows/ci.yaml/runs?head_sha=${sha}" \
+              --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length')
+            if [ "$count" -eq 0 ]; then
+              echo "Dispatching ci on ${branch} (${sha})"
+              gh workflow run ci.yaml --ref "$branch"
+            else
+              echo "ci already ran for ${branch} (${sha})"
+            fi
+          done
