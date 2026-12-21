@@ -5,9 +5,8 @@
   </picture>
 
   <p>
-    <strong>Packages-only Nix flake</strong> for software not carried in <a href="https://github.com/NixOS/nixpkgs">nixpkgs</a>.<br />
-    <sub>A personal flake: packages exist for the maintainer's own deployments and may be dropped when unused.<br />
-    No NixOS or Home Manager modules, and no binary cache — everything builds locally.</sub>
+    <strong>Packages-only Nix flake</strong> for software I use that is not carried in <a href="https://github.com/NixOS/nixpkgs">nixpkgs</a>.<br />
+    <sub>A personal flake: I will do my best to keep the packages maintained, with no guarantees.</sub>
   </p>
 
   <p>
@@ -21,7 +20,7 @@
     <a href="#packages">Packages</a> &nbsp;&middot;&nbsp;
     <a href="#usage">Usage</a> &nbsp;&middot;&nbsp;
     <a href="#maintenance">Maintenance</a> &nbsp;&middot;&nbsp;
-    <a href="#license--attribution">License</a>
+    <a href="#license">License</a>
   </p>
 </div>
 
@@ -76,8 +75,22 @@ The package READMEs linked in the table list deployment requirements; rybbit in 
 
 ## Maintenance
 
-[CI](.github/workflows/ci.yaml) evaluates the flake for every system and builds each package, with its tests, on every system it supports, against the pinned nixpkgs. [bumpkin](https://github.com/74k1/bumpkin) opens version-bump PRs daily and CI builds each one; Dependabot keeps `flake.lock` and the workflow actions current. Contributor conventions live in [`AGENTS.md`](AGENTS.md).
+This repo uses AI agents for maintenance and will continue to do so. Almost all packages in this repo are ones I use myself; feel free to use them if they fit your needs. I am not familiar with the nixpkgs contribution workflow, so if you think any of these packages belong in nixpkgs, feel free to upstream them.
 
-## License & Attribution
+[CI](.github/workflows/ci.yaml) evaluates the flake for every system and builds each package, with its tests, on every system it supports, against the pinned nixpkgs.
 
-Packaging and flake files are MIT ([`LICENSE`](LICENSE)). Patches against copyleft software carry the upstream project's license; third-party terms and attribution are in [`NOTICE`](NOTICE).
+[bumpkin](https://github.com/74k1/bumpkin) opens version-bump PRs daily and CI builds each one; Dependabot keeps `flake.lock` and the workflow actions current.
+
+Contributor conventions live in [`AGENTS.md`](AGENTS.md).
+
+## License
+
+Packaging and flake files are MIT ([`LICENSE`](LICENSE)).
+
+Patches against copyleft software carry the upstream project's license.
+
+## Acknowledgement
+
+This repo is inspired by [tixpkgs](https://github.com/74k1/tixpkgs) by [74k1](https://github.com/74k1). Many thanks.
+
+Third-party terms and attribution are in [`NOTICE`](NOTICE).
