@@ -19,9 +19,11 @@ this repository's.
     repository.
 
   GeoLite2 databases shipped with Rybbit
-    Bundles GeoLite2 data created by MaxMind, available from
-    https://www.maxmind.com (CC BY-SA 4.0). Upstream vendors both .mmdb files
-    in its own tree, so they are as current as the pinned tag.
+    This product includes GeoLite2 data created by MaxMind, available from
+    https://www.maxmind.com, under the GeoLite2 End User License Agreement
+    (which incorporates CC BY-SA 4.0): https://www.maxmind.com/en/geolite2/eula
+    Upstream vendors both .mmdb files in its own tree, so they are as current
+    as the pinned tag.
 
   Inter typeface (shipped with the client)
     SIL Open Font License 1.1, https://rsms.me/inter/ -- see

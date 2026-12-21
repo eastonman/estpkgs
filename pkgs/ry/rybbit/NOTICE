@@ -21,8 +21,9 @@ Rybbit is licensed AGPL-3.0: the corresponding source is the upstream tag
 above plus that repository. Not affiliated with rybbit-io; no upstream support
 is implied.
 
-Bundles GeoLite2 data created by MaxMind, available from
-https://www.maxmind.com (CC BY-SA 4.0).
+This product includes GeoLite2 data created by MaxMind, available from
+https://www.maxmind.com, under the GeoLite2 End User License Agreement (which
+incorporates CC BY-SA 4.0): https://www.maxmind.com/en/geolite2/eula
 
 Bundles the Inter typeface (SIL Open Font License 1.1), see LICENSE-inter
 next to this file.

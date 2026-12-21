@@ -1,3 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-only
+Against: https://github.com/rybbit-io/rybbit (tag pinned in package.nix)
+Purpose: adds IS_UNLOCKED to expose the Pages and Performance sidebar entries
+and the Web Vitals toggle on self-hosted installs; cloud and billing paths
+stay behind IS_CLOUD. A derivative of Rybbit, so AGPL-3.0, not this
+repository's MIT licence. patch(1) skips these leading lines.
+
 diff --git a/client/src/app/[site]/components/Sidebar/Sidebar.tsx b/client/src/app/[site]/components/Sidebar/Sidebar.tsx
 --- a/client/src/app/[site]/components/Sidebar/Sidebar.tsx
 +++ b/client/src/app/[site]/components/Sidebar/Sidebar.tsx

@@ -26,10 +26,11 @@ Self-hosted [Rybbit](https://github.com/rybbit-io/rybbit) built from source (ups
 ## Known limitations
 
 - Next.js attempts to write optimized images under `.next/cache/images` in the read-only Nix store; images still serve, but cache-write failures are logged and not persisted across restarts.
-- Bundled MaxMind GeoLite2 databases are vendored upstream and only refresh on version bumps.
+- Bundled MaxMind GeoLite2 databases are vendored upstream and only refresh on version bumps. The GeoLite2 EULA asks users to keep the data current; point Rybbit at a fresher copy if that matters for your deployment.
 
 ## License & attribution
 
 - Upstream Rybbit is AGPL-3.0; this package ships a **modified** build (see [`NOTICE`](NOTICE), installed under `$out/share/doc/rybbit/`). Not affiliated with rybbit-io.
-- Bundled third-party assets: GeoLite2 (CC BY-SA 4.0, MaxMind) and Inter (SIL OFL 1.1, [`LICENSE-inter`](LICENSE-inter)).
+- AGPL-3.0 §13: an instance that serves this modified build to remote users must offer them its Corresponding Source — the upstream tag plus this repository (for example, a link to `pkgs/ry/rybbit/` at the deployed revision).
+- Bundled third-party assets: GeoLite2 data by MaxMind ([GeoLite2 EULA](https://www.maxmind.com/en/geolite2/eula), incorporating CC BY-SA 4.0) and Inter (SIL OFL 1.1, [`LICENSE-inter`](LICENSE-inter)).
 - Originally derived from [74k1/tixpkgs](https://github.com/74k1/tixpkgs) (MIT); copyright remains with its authors.
