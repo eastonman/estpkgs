@@ -1,10 +1,8 @@
-# Rybbit -- self-hostable web analytics, built from source.
+# Rybbit -- self-hostable web analytics, built from upstream's root pnpm
+# workspace. Derived from 74k1/tixpkgs (MIT) `pkgs/ry/rybbit/package.nix`.
 #
-# Originally derived from 74k1/tixpkgs (MIT) `pkgs/ry/rybbit/package.nix` and
-# migrated to upstream's root pnpm workspace layout in 2.10.0. Accepted changes
-# follow the downstream deployment's own runbook:
-#   * the real Inter font is shipped and wired through next/font/local, instead
-#     of deleting the font import and losing the typeface
+#   * the real Inter font ships, wired through next/font/local, so the client
+#     keeps its typeface without a build-time Google Fonts download
 #   * `node dist/index.js` runs the server, not bun
 #   * no `async rewrites()` injection: the reverse proxy splits /api/ instead
 #   * both MaxMind databases ship -- upstream reads GeoLite2-ASN.mmdb from the
@@ -12,7 +10,7 @@
 #   * Chromium ships for the PDF report export, as upstream's own Dockerfile
 #     does; the self-hosted UI shows that button (canExportPdf is false only for
 #     a paid-cloud free/AppSumo plan, and a self-hosted install has no
-#     subscription at all, so the button is visible)
+#     subscription at all)
 {
   lib,
   stdenv,
@@ -45,7 +43,7 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchFromGitHub {
     owner = "rybbit-io";
     repo = "rybbit";
-    rev = "v${finalAttrs.version}";
+    tag = "v${finalAttrs.version}";
     hash = "sha256-rlIM+kdvgSd/dPnSOtoHCJSDWNowTT4UiyDjtz0r4+4=";
   };
 
@@ -93,6 +91,8 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'enabled: shouldCheckVersion,' 'enabled: false,'
   '';
 
+  strictDeps = true;
+
   nativeBuildInputs = [
     nodejs
     pnpm_10
@@ -102,10 +102,7 @@ stdenv.mkDerivation (finalAttrs: {
     makeWrapper
   ];
 
-  buildInputs = [
-    zstd.dev
-    (lib.getLib zstd)
-  ];
+  buildInputs = [ zstd ];
 
   # NEXT_PUBLIC_* is baked into the bundle at build time, so the backend URL
   # is an argument rather than something a service can set at start-up.
@@ -162,7 +159,7 @@ stdenv.mkDerivation (finalAttrs: {
     node-gyp rebuild --nodedir=${nodejs}
     popd
 
-    # AGPL-3.0 (modified build), GeoLite2 (CC BY-SA) and Inter (OFL) travel
+    # AGPL-3.0 (modified build), GeoLite2 (EULA) and Inter (OFL) travel
     # with the artifact, not just with the repository. Named explicitly: `cp` of
     # a store path into a directory keeps the hash prefix in the file name.
     mkdir -p $out/share/doc/rybbit
@@ -182,23 +179,15 @@ stdenv.mkDerivation (finalAttrs: {
 
     # Upstream's server reports instance stats to demo.rybbit.com daily unless
     # DISABLE_TELEMETRY=true; opt-out by default, a deployment may opt back in.
-    makeWrapper ${lib.getExe nodejs} $out/bin/rybbit-server \
-      --chdir $out/share/rybbit-server \
-      --set-default NODE_ENV production \
-      --set-default DISABLE_TELEMETRY true \
-      --set NEXT_TELEMETRY_DISABLED 1 \
-      --set-default PORT 3001 \
-      --set PUPPETEER_EXECUTABLE_PATH ${lib.getExe chromium} \
-      --add-flags $out/share/rybbit-server/dist/index.js
-
-    makeWrapper ${lib.getExe nodejs} $out/bin/rybbit-server-cluster \
-      --chdir $out/share/rybbit-server \
-      --set-default NODE_ENV production \
-      --set-default DISABLE_TELEMETRY true \
-      --set NEXT_TELEMETRY_DISABLED 1 \
-      --set-default PORT 3001 \
-      --set PUPPETEER_EXECUTABLE_PATH ${lib.getExe chromium} \
-      --add-flags $out/share/rybbit-server/dist/cluster.js
+    for entry in index:rybbit-server cluster:rybbit-server-cluster; do
+      makeWrapper ${lib.getExe nodejs} "$out/bin/''${entry#*:}" \
+        --chdir $out/share/rybbit-server \
+        --set-default NODE_ENV production \
+        --set-default DISABLE_TELEMETRY true \
+        --set-default PORT 3001 \
+        --set PUPPETEER_EXECUTABLE_PATH ${lib.getExe chromium} \
+        --add-flags "$out/share/rybbit-server/dist/''${entry%%:*}.js"
+    done
 
     makeWrapper ${lib.getExe nodejs} $out/bin/rybbit-client \
       --chdir $out/share/rybbit-client \
@@ -215,6 +204,13 @@ stdenv.mkDerivation (finalAttrs: {
   installCheckPhase = ''
     runHook preInstallCheck
 
+    # pnpm deploy can leave links into the build directory; any such link
+    # dangles at runtime.
+    if find "$out" -lname "$NIX_BUILD_TOP/*" | grep .; then
+      echo "symlinks into the build directory remain (listed above)" >&2
+      exit 1
+    fi
+
     # Verify the rebuilt @mongodb-js/zstd native addon loads cleanly.
     (
       cd "$out/share/rybbit-server"
@@ -224,7 +220,7 @@ stdenv.mkDerivation (finalAttrs: {
     # Verify rybbit-migrate loads drizzle.config.ts via esbuild (catches missing
     # platform optionalDependencies like @esbuild/linux-x64) and reaches the DB
     # connect step instead of crashing before parsing the config.
-    set +e
+    migrate_rc=0
     migrate_out=$(
       POSTGRES_HOST=127.0.0.1 \
       POSTGRES_PORT=1 \
@@ -232,9 +228,7 @@ stdenv.mkDerivation (finalAttrs: {
       POSTGRES_USER=rybbit \
       POSTGRES_PASSWORD=test \
       "$out/bin/rybbit-migrate" 2>&1
-    )
-    migrate_rc=$?
-    set -e
+    ) || migrate_rc=$?
     if [ "$migrate_rc" -eq 0 ] || ! printf '%s\n' "$migrate_out" | grep -q 'ECONNREFUSED'; then
       printf 'rybbit-migrate smoke check failed (exit %s):\n%s\n' "$migrate_rc" "$migrate_out" >&2
       exit 1
