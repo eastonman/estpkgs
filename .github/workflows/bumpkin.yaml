@@ -144,10 +144,12 @@ jobs:
 
       # Source prefetching leaves root-owned 0600 <path>.lock files in the
       # store; the cache action's unprivileged tar cannot read them and the
-      # save fails. No Nix process holds them by now.
+      # save fails. No Nix process holds them by now. The mode check spares
+      # real store paths named *.lock (e.g. <hash>-Cargo.lock), which are
+      # read-only; deleting those would cache a store that fails to build.
       - name: Remove stale store locks before caching
         if: ${{ !cancelled() }}
-        run: sudo find /nix/store -maxdepth 1 -name '*.lock' -type f -delete
+        run: sudo find /nix/store -maxdepth 1 -name '*.lock' -type f -perm 0600 -delete
 
   # PRs opened with GITHUB_TOKEN get their pull_request CI run parked as
   # "action_required" until a maintainer approves it. workflow_dispatch is
