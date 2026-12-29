@@ -37,14 +37,14 @@ let
 in
 pyPkgs.buildPythonApplication (finalAttrs: {
   pname = "gerber2ems";
-  version = "0.99.0-unstable-2026-12-11";
+  version = "0.99.0-unstable-2026-12-28";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "antmicro";
     repo = "gerber2ems";
-    rev = "61136c9299acc6f844f48b40b02c4dbb6ff01b14";
-    hash = "sha256-B1vYGRR3mWoU/CmJcOgPtFDKtp7UblUXjY9o9EqzCBM=";
+    rev = "487f5478ff29cb54a08aacdbd948753000ba0773";
+    hash = "sha256-rkHOY/cEpvNjdw79osEqWj3aszb+B0OOmEPmslnbIDc=";
   };
 
   env.SETUPTOOLS_SCM_PRETEND_VERSION = "0.99.0";
