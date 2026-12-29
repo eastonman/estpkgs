@@ -23,8 +23,7 @@ jobs:
     name: bumpkin (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     timeout-minutes: 60
     concurrency:
       group: bumpkin-${{ matrix.name }}
@@ -46,11 +45,11 @@ jobs:
           echo "Sleeping ${delay}s before starting scheduled run"
           sleep "$delay"
 
-      # This job's token can push, and it builds upstream code at HEAD, so the
-      # token is never written where a build user could read it: no persisted
-      # checkout credentials, no access-tokens in the world-readable
-      # /etc/nix/nix.conf, and sandboxed builds on Darwin too (Nix defaults
-      # to unsandboxed there).
+      # This job pushes with secrets.BUMPKIN_TOKEN and builds upstream code at
+      # HEAD, so write credentials are never placed where a build user could
+      # read them: no persisted checkout credentials, only the read-only
+      # GITHUB_TOKEN in ~/.config/nix/nix.conf (mode 0600), and sandboxed
+      # builds on Darwin too (Nix defaults to unsandboxed there).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -81,21 +80,35 @@ jobs:
           git config --global user.email "bumpkin@eastonman.com"
           # git push asks gh, which reads GH_TOKEN from bumpkin's environment.
           gh auth setup-git
-          # Evaluator-side GitHub fetches run as this user, so the token goes
-          # in a user config only this user can read.
+          # Evaluator-side GitHub fetches run as this user, so the read-only
+          # GITHUB_TOKEN goes in a user config only this user can read (the
+          # write-capable BUMPKIN_TOKEN is never written to disk).
           mkdir -p ~/.config/nix
           (umask 077 && echo "access-tokens = github.com=${GH_TOKEN}" > ~/.config/nix/nix.conf)
 
+      # Push and open PRs with a repo-scoped fine-grained PAT (Contents + Pull
+      # requests: read/write) instead of GITHUB_TOKEN: PRs opened by
+      # GITHUB_TOKEN park their pull_request CI run as action_required awaiting
+      # manual approval.
       - name: Run bumpkin
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.BUMPKIN_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BUMPKIN_TOKEN }}
           INPUT_PACKAGE: ${{ inputs.package }}
           INPUT_MAINTAINER: ${{ inputs.maintainer }}
           # Pinned 74k1/bumpkin v0.4.1 (2026-11-23).
           BUMPKIN_REF: github:74k1/bumpkin/762ebd0c50e38ea9e606b63c1e74de124cdfff45
         run: |
           set -euo pipefail
+
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error::secrets.BUMPKIN_TOKEN is not set."
+            exit 1
+          fi
+          if ! gh api rate_limit >/dev/null; then
+            echo "::error::secrets.BUMPKIN_TOKEN failed GitHub authentication (expired or revoked?)."
+            exit 1
+          fi
 
           # A package available on Linux is updated by the Linux leg only, so
           # the two legs never race on the same bumpkin/<package> branch.
@@ -150,42 +163,3 @@ jobs:
       - name: Remove stale store locks before caching
         if: ${{ !cancelled() }}
         run: sudo find /nix/store -maxdepth 1 -name '*.lock' -type f -perm 0600 -delete
-
-  # PRs opened with GITHUB_TOKEN get their pull_request CI run parked as
-  # "action_required" until a maintainer approves it. workflow_dispatch is
-  # exempt from that gate, and its check runs land on the PR's head commit,
-  # so dispatch ci.yaml for every open bumpkin PR whose head has no real run.
-  dispatch-ci:
-    name: dispatch ci
-    needs: update
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-      contents: read
-      pull-requests: read
-    steps:
-      - name: Dispatch ci for bumpkin PRs
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          gh pr list --state open --author app/github-actions \
-            --json headRefName,headRefOid,isCrossRepository \
-            --jq '.[] | select(.isCrossRepository | not)
-                      | select(.headRefName | startswith("bumpkin/"))
-                      | "\(.headRefName) \(.headRefOid)"' |
-          while read -r branch sha; do
-            # Skip commits with a real run (approved or dispatched, finished or
-            # in progress); a parked, cancelled or skipped run does not count.
-            count=$(gh api "repos/${GH_REPO}/actions/workflows/ci.yaml/runs?head_sha=${sha}" \
-              --jq '[.workflow_runs[] | select(.conclusion | IN("action_required", "cancelled", "skipped") | not)] | length')
-            if [ "$count" -eq 0 ]; then
-              echo "Dispatching ci on ${branch} (${sha})"
-              gh workflow run ci.yaml --ref "$branch"
-            else
-              echo "ci already ran for ${branch} (${sha})"
-            fi
-          done
