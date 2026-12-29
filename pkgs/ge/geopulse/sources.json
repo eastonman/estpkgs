@@ -1,25 +1,25 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "assets": {
     "x86_64-linux": {
-      "filename": "geopulse-backend-native-amd64-2.6.0",
-      "hash": "sha256-0/aZuLzCSr0XtKfUwAB5LCNlvXbq7jnu8bPjsGExloQ="
+      "filename": "geopulse-backend-native-amd64-2.6.1",
+      "hash": "sha256-+gRZ4VtVuasyexpBMid18W24ql1dgsnO4TlaL1Ky2XM="
     },
     "x86_64-linux-compat": {
-      "filename": "geopulse-backend-native-amd64-compat-2.6.0",
-      "hash": "sha256-7DjO5MGVoLC3uK6odjQTE8xLSB6+woXaaLpEPEuoDF0="
+      "filename": "geopulse-backend-native-amd64-compat-2.6.1",
+      "hash": "sha256-Y22Z8TqwzPR+dkl3YzeEy+iEo271dy6yYdSfJYT0VfQ="
     },
     "aarch64-linux": {
-      "filename": "geopulse-backend-native-arm64-2.6.0",
-      "hash": "sha256-N4HKWVPmn1DpCTN43+87cBGDth5VviIOJSfABrvRdCM="
+      "filename": "geopulse-backend-native-arm64-2.6.1",
+      "hash": "sha256-f3IuLTPJsJrDji5rKrnULu78+FZ+kdu79BV2jACcyjk="
     },
     "aarch64-linux-compat": {
-      "filename": "geopulse-backend-native-arm64-compat-2.6.0",
-      "hash": "sha256-bxkLsD2Z9HAR9vtesMCXjW3Sm4wtUjEzWFuCJW0MHw0="
+      "filename": "geopulse-backend-native-arm64-compat-2.6.1",
+      "hash": "sha256-dq6n605Cf/A0EW4KSixY4eNF1RhS3QqdDcyaJZzJHY8="
     },
     "frontend": {
-      "filename": "geopulse-frontend-2.6.0.tar.gz",
-      "hash": "sha256-ayqxM0+Tw80eHWBXvLMfxOVzMmfYAvMBpqev9Dg/uQs="
+      "filename": "geopulse-frontend-2.6.1.tar.gz",
+      "hash": "sha256-0Jhs/0PfHWUlvy0tEkgF5E2Wp1G+LkI3O5QawsD6GMc="
     }
   }
 }
