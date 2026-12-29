@@ -106,7 +106,7 @@ jobs:
     needs: lint
     if: needs.lint.outputs.should_build == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

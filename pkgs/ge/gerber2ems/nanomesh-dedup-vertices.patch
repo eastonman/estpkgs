@@ -1,0 +1,34 @@
+SPDX-License-Identifier: Apache-2.0
+Upstream: https://github.com/hpgem/nanomesh (0.9.1)
+Purpose: Deduplicate coincident polygon vertices before matching bounding-box
+corners and passing segments to Shewchuk's Triangle. When two contours share a
+corner vertex, duplicate vertex indices cause Triangle to mark one copy as
+DEADVERTEX without a triangle mapping, and formskeleton segfaults when
+inserting a segment referencing that eliminated vertex.
+
+diff --git a/nanomesh/image2mesh/_mesher2d/_mesher.py b/nanomesh/image2mesh/_mesher2d/_mesher.py
+index 1111111..2222222 100644
+--- a/nanomesh/image2mesh/_mesher2d/_mesher.py
++++ b/nanomesh/image2mesh/_mesher2d/_mesher.py
+@@ -46,6 +46,12 @@ def _polygons_to_line_mesh(polygons: List[Polygon],
+     segments = _generate_segments(polygons)
+ 
+     all_points = np.vstack([polygon.points for polygon in polygons])
++    all_points, inverse = np.unique(all_points, axis=0, return_inverse=True)
++    segments = inverse[segments]
++    segment_markers = generate_segment_markers(polygons)
++    non_degenerate = segments[:, 0] != segments[:, 1]
++    segments = segments[non_degenerate]
++    segment_markers = segment_markers[non_degenerate]
+ 
+     corner_idx = np.argwhere(cdist(bbox, all_points) == 0)
+ 
+@@ -59,8 +65,6 @@ def _polygons_to_line_mesh(polygons: List[Polygon],
+     additional_segments = list(zip(R, R[1:] + R[:1]))
+     segments = np.vstack([segments, additional_segments])
+ 
+-    segment_markers = generate_segment_markers(polygons)
+-
+     fields = {}
+     for i in np.unique(segment_markers):
+         fields[f'L{i}'] = i

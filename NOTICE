@@ -35,3 +35,29 @@ this repository's.
     AGPL-3.0-or-later four years after publication. Upstream prebuilt release
     artifacts are repackaged unmodified; the license text is installed at
     $out/share/doc/geopulse/LICENSE.
+
+  pkgs/op/openems -- openEMS, CSXCAD, and fparser
+    openEMS: https://github.com/thliebig/openEMS -- GPL-3.0-or-later
+    CSXCAD:  https://github.com/thliebig/CSXCAD  -- LGPL-3.0-or-later
+    fparser: https://github.com/thliebig/fparser -- LGPL-3.0-only
+    Copyright (c) Thorsten Liebig et al. (openEMS/CSXCAD) and Juha Nieminen /
+    Joel Yliluoma (fparser). License texts are installed under
+    $out/share/doc/{openems,csxcad,fparser,python-csxcad,python-openems}/.
+
+  pkgs/ge/gerber2ems -- gerber2ems and bundled Python dependencies
+    gerber2ems: https://github.com/antmicro/gerber2ems -- Apache-2.0
+    nanomesh:   https://github.com/hpgem/nanomesh      -- Apache-2.0
+      (with pkgs/ge/gerber2ems/nanomesh-dedup-vertices.patch, Apache-2.0)
+    pyserde:    https://github.com/yukinarit/pyserde   -- MIT
+    casefy:     https://github.com/dmlls/python-casefy -- MIT
+    triangle:   https://github.com/drufat/triangle     -- LGPL-3.0 wrapper
+      around Jonathan Richard Shewchuk's Triangle C library, which restricts
+      commercial redistribution without a separate license (unfree).
+    License texts are installed under $out/share/doc/<name>/.
+
+  pkgs/ki/kipi -- KiPI and bundled Python dependencies
+    KiPI:      https://github.com/drewsum/KiPI        -- GPL-3.0-or-later
+    PyAMG:     https://github.com/pyamg/pyamg         -- MIT
+    PyVistaQt: https://github.com/pyvista/pyvistaqt   -- MIT
+    triangle:  see pkgs/ge/gerber2ems above (unfree non-commercial C library).
+    License texts are installed under $out/share/doc/<name>/.

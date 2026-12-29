@@ -77,8 +77,14 @@
           inherit system;
           overlays = [ self.overlays.default ];
           # GeoPulse is Business Source License 1.1 (Personal Use grant; converts
-          # to AGPL-3.0 after 4 years), which nixpkgs classifies as unfree.
-          config.allowUnfreePredicate = pkg: lib.elem (lib.getName pkg) [ "geopulse" ];
+          # to AGPL-3.0 after 4 years), and Python `triangle` bundles Shewchuk's
+          # non-commercial Triangle C library; nixpkgs classifies both as unfree.
+          config.allowUnfreePredicate =
+            pkg:
+            lib.elem (lib.getName pkg) [
+              "geopulse"
+              "triangle"
+            ];
         };
 
       # What this flake provides *and can build* on `system`, read back out of
@@ -128,8 +134,8 @@
       # Pure `final: prev:` -- no pinned nixpkgs, no extra arguments. Consumers
       # keep their own nixpkgs (26.11, 26.11-darwin) and just stack this on top.
       # Unfiltered: a consumer's own nixpkgs is the judge of what it can build.
-      # Note that an attribute name that nixpkgs already has would shadow it in
-      # the consumer's fixpoint; today no name here collides.
+      # Note: `openems` intentionally overrides nixpkgs' older Linux-only
+      # `openems` (0.0.36) with headless v0.37.0 supporting Linux and macOS.
       overlays.default = final: _prev: packagesFor final;
 
       # Same formatter as the fleet configuration, so `nix fmt` means the same

@@ -29,11 +29,14 @@
 | Package | Platforms | Description |
 | --- | --- | --- |
 | [`geopulse`](pkgs/ge/geopulse/README.md) | `x86_64-linux` `aarch64-linux` | Self-hosted location history and timeline platform (prebuilt native backend + web UI). **Unfree:** BSL 1.1, personal use. |
+| [`gerber2ems`](pkgs/ge/gerber2ems/README.md) | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | PCB signal-integrity EM simulator from Gerber files using `openEMS`, with a `gerbonara`/`resvg-py` `gerbv` shim. **Unfree dep:** `triangle` (non-commercial). |
+| [`kipi`](pkgs/ki/kipi/README.md) | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | DC/AC power-integrity and electro-thermal co-simulation tool for KiCad. **Unfree dep:** `triangle` (non-commercial). |
+| [`openems`](pkgs/op/openems/README.md) | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | Headless openEMS v0.37.0 FDTD solver (`openEMS`, `nf2ff`, and Python `CSXCAD`/`openEMS` bindings via `passthru.python`); overrides nixpkgs' older Linux-only `openems`. |
 | [`rybbit`](pkgs/ry/rybbit/README.md) | `x86_64-linux` `aarch64-linux` | Self-hosted web analytics built from source with a minimal UI unlock patch. |
 | [`sljit`](pkgs/sl/sljit.nix) | `x86_64-linux` `aarch64-linux` `aarch64-darwin` | Platform-independent low-level Stack-Less JIT compiler static library (`libsljit.a`). |
 | [`telegram-macos`](pkgs/te/telegram-macos.nix) | `aarch64-darwin` | Native Swift Telegram client (`Telegram Swift.app`), preserving upstream's code signature. |
 
-> `packages.<system>` filters by `meta.platforms`; `overlays.default` is unfiltered (`final: prev:`). Overlay consumers must allow `geopulse` through `nixpkgs.config.allowUnfreePredicate`.
+> `packages.<system>` filters by `meta.platforms`; `overlays.default` is unfiltered (`final: prev:`). Overlay consumers must allow `geopulse` and `triangle` (used by `gerber2ems` and `kipi`) through `nixpkgs.config.allowUnfreePredicate`.
 
 ## Usage
 
@@ -66,6 +69,9 @@ inputs.estpkgs.packages.${pkgs.stdenv.hostPlatform.system}.rybbit
 
 ```sh
 nix build github:eastonman/estpkgs#geopulse        # Linux
+nix build github:eastonman/estpkgs#gerber2ems      # Linux / macOS
+nix build github:eastonman/estpkgs#kipi            # Linux / macOS
+nix build github:eastonman/estpkgs#openems         # Linux / macOS (Python env: #openems.python)
 nix build github:eastonman/estpkgs#rybbit          # Linux; deployments need .override { backendUrl = "…"; }
 nix build github:eastonman/estpkgs#sljit           # Linux / macOS
 nix build github:eastonman/estpkgs#telegram-macos  # macOS
